@@ -5,7 +5,8 @@ Source: https://docs.brainbaselabs.com/docs/orchestrations/tools
 Source: https://docs.brainbaselabs.com/cli/reference/agent-manifest (mcp), https://docs.brainbaselabs.com/cli/commands/mcp, https://docs.brainbaselabs.com/cli/concepts/connecting (OAuth-backed MCP servers), https://docs.brainbaselabs.com/cli/reference/control-plane-api (Connections and MCP), https://docs.brainbaselabs.com/cli/concepts/harnesses, https://docs.brainbaselabs.com/cli/reference/files, https://docs.brainbaselabs.com/cli/reference/environment
 Source: https://docs.brainbaselabs.com/api (mcp_servers), https://docs.brainbaselabs.com/api/agents/create-agent, https://docs.brainbaselabs.com/api/agents/update-agent, https://docs.brainbaselabs.com/api/orchestrations/{list,create,update,delete}-orchestration-mcp-server(s), https://docs.brainbaselabs.com/api/agents/get-agent-inherited-mcp-servers, https://docs.brainbaselabs.com/docs/agent/versions, https://docs.brainbaselabs.com/docs/agent/linear
 Source: changelog 2026-07-14 "A Curated Directory Of Verified MCP Servers"; 2026-09-11, 2026-06-25, 2026-06-18, 2026-08-26, 2026-10-22, 2026-08-21 entries
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 ## Contents
 
@@ -13,7 +14,7 @@ Snapshot: 2026-11-03
 2. Destination rules for remote servers; OAuth binding
 3. The curated directory of verified MCP servers
 4. The manifest `mcp` block and where config lands per harness
-5. `brainbase mcp list | connect | check`
+5. `brainbase agent mcp list | connect | add | remove | enable | disable | search`, `brainbase mcp check | add`
 6. Control-plane endpoints behind the CLI
 7. Public API: `mcp_servers` on agents, threads and templates
 8. Orchestration MCP servers: composition, overrides, suppression
@@ -22,7 +23,7 @@ Snapshot: 2026-11-03
 
 ## 1. Remote vs command-based servers
 
-An MCP server entry has either a `url` (remote, reached over the network through the Brainbase MCP proxy) or a `command` with `args` (stdio, spawned inside the agent's own sandbox). Remote servers can carry `headers`; command servers carry `env`. Either `url` or `command` must be set; `brainbase agent push` validates and emits a clear error otherwise. `mcp list` prints `remote` or `local` per server.
+An MCP server entry has either a `url` (remote, reached over the network through the Brainbase MCP proxy) or a `command` with `args` (stdio, spawned inside the agent's own sandbox). Remote servers can carry `headers`; command servers carry `env`. Either `url` or `command` must be set; `brainbase agent push` validates and emits a clear error otherwise. `agent mcp list` prints `remote` or `local` per server.
 
 Use MCP servers for specialized, structured access (internal databases, product APIs, code search, analytics) where tool names, schemas and returned data need to be precise. Use integrations for broad OAuth access to common apps, and functions for deterministic steps (see `functions-browser-appfactory.md`).
 
@@ -62,15 +63,15 @@ mcp:
 | `mcp[].is_enabled` | boolean | Whether the server is active. |
 | `mcp[].runtime_meta` | object | Do not edit. State the control plane records about the server (today: a server it switched off for the length of a native Linear task). `agent pull` writes it and `agent push` sends it back unchanged. Removing the block makes a pushed `is_enabled` apply as written; adding one to a server the control plane did not touch stops `is_enabled` from being taken from the manifest at all. |
 
-Declaring and pushing a server configures it; for OAuth-backed servers it does not authorize it (section 5). `agent push` sends instructions, entrypoint, playbooks, skills, MCP servers, evals and `default_model`. The agent revision hash covers MCP servers. Agent versions record tools (MCP url, command, arguments, enabled) but not tool credentials (MCP env and headers, matched by tool name); `agent versions restore` warns about MCP server credentials that will need setting again.
+Declaring and pushing a server configures it; for OAuth-backed servers it does not authorize it (section 5). `agent push` uploads what changed since the last pull: instructions, playbooks, skills, MCP servers, evals, secrets, the entrypoint, harness and model. An MCP server is removed from the cloud only when you delete it from `brainbase.agent.yaml`; what the cloud has and this folder never pulled is kept, and a conflict stops the push unless `--force`. The agent revision hash covers MCP servers. Agent versions record tools (MCP url, command, arguments, enabled) but not tool credentials (MCP env and headers, matched by tool name); `agent version restore` warns about MCP server credentials that will need setting again.
 
 Where `agent unpack` writes MCP config, by harness: Claude Code `.mcp.json` (project) or `~/.claude.json` → `mcpServers` (global); Codex `~/.codex/config.toml` `[mcp_servers.<slug>]`; Kafka `.kafka/kafka.json`. The seven newer harnesses (`qwen-code`, `opencode`, `openclaw`, `cursor`, `factory`, `qoder`, `pi`) get no MCP config written by the CLI; MCP components are skipped there. `.brainbase/resolved-mcps.json` lists every server the last unpack resolved (own and built-in); `.brainbase/installed-mcps.json` records what unpack wrote into harness config so a later unpack removes only its own entries.
 
-## 5. `brainbase mcp list | connect | check`
+## 5. `brainbase agent mcp …` and `brainbase mcp check | add`
 
-All act on the agent linked in the folder, or the one `--agent <id>` names (given with no value, `--agent` is an error).
+The agent's servers live under `brainbase agent mcp`: `list`, `connect`, `add`, `remove`, `enable` and `disable` act on the agent `--agent`, `-a <id|name>` names (default: `BB_AGENT`, then the linked folder, then `brainbase agent use`, else a picker), and `search` needs no agent. The top-level `brainbase mcp` group keeps two commands, `check` and `add <registry-name>`; it has no `list` or `connect`.
 
-### `brainbase mcp list`
+### `brainbase agent mcp list`
 
 Read-only. Shows every configured server with authorization and health state; tokens are never returned, only whether one exists and when it lapses.
 
@@ -80,9 +81,9 @@ Read-only. Shows every configured server with authorization and health state; to
 ✗ sentry  remote · authorization expired — reconnect
 ! grafana  remote · authorized · unreachable
 · filesystem  local · disabled
-
-Run `brainbase mcp connect <name>` to authorize a server.
 ```
+
+Authorize a server that needs it with `brainbase agent mcp connect <name>`.
 
 Each line: name, `remote` or `local`, disabled or not, then authorization and reachability as independent facts. An inherited server is marked `inherited from <orchestration>`. The synthesized built-ins (`brainbase-linear`, `brainbase_meeting`, `brainbase_github`) do not appear.
 
@@ -95,22 +96,23 @@ Each line: name, `remote` or `local`, disabled or not, then authorization and re
 
 Reachability appears only when the last check did not succeed: `unreachable`, `connection error`, `last check failed to authenticate`, `last check saw an expired token`, `last check inconclusive`, or `last check: <status>`.
 
-`--json` emits `{ linked, agent_id, servers[] }` with `auth` (`none`, `oauth_required`, `oauth_connected`, `oauth_expired`), `last_status` and `oauth_token_expires_at`. An unlinked folder with no `--agent` emits `{ linked: false, servers: [] }` (no `agent_id`, no `error`) and exits non-zero, so test the exit code or `.linked`. URLs are reduced to origin and path and local commands to the executable; `last_error` is redacted.
+`--json` emits `{ linked, agent_id, servers[] }` with `auth` (`none`, `oauth_required`, `oauth_connected`, `oauth_expired`), `last_status` and `oauth_token_expires_at`. An unlinked folder with no `--agent` emits `{ linked: false, servers: [] }` (no `agent_id`, no `error`) and exits non-zero, so test the exit code or `.linked`. URLs are printed without their query string, commands without their arguments, and upstream errors shortened, since any of them can hold a key.
 
-### `brainbase mcp connect <name>`
+### `brainbase agent mcp connect <name>`
 
 Authorizes an OAuth-backed server from the terminal: asks Brainbase for a single-use link bound to you and that server, prints it, opens it, and waits while you approve on the provider's consent screen. Tokens are stored by Brainbase; the terminal never sees them.
 
 ```bash
-brainbase mcp connect notion
-brainbase mcp connect notion --agent <agent-id>
-brainbase mcp connect notion --no-open     # print the link, don't open it
-brainbase mcp connect notion --no-wait     # print the link and exit
-brainbase mcp connect notion --json        # {link_id, url, expires_at, server}
+brainbase agent mcp connect notion
+brainbase agent mcp connect notion --agent <id|name>
+brainbase agent mcp connect notion --no-open     # print the link, don't open it
+brainbase agent mcp connect notion --no-wait     # print the link and exit
+brainbase agent mcp connect notion --json        # {link_id, url, expires_at, server}
 ```
 
 - The server is looked up first: a typo, a server that needs no OAuth (`auth: none`), or one the agent cannot authorize is refused without minting a link. An unknown name lists the servers the agent has. An already-authorized server is allowed: that replaces its grant.
 - Refused: a server inherited from an orchestration (authorize it in the web app) and a server without OAuth.
+- `brainbase agent connect <name>` does the same for a name that is not a surface (`--mcp` forces it for a name such as `linear`).
 - The link works once and expires ten minutes after it is made. Ctrl-C stops the wait but not the link. If another authorization for the same server starts first, this one is cancelled.
 
 | Exit code | Meaning |
@@ -119,11 +121,25 @@ brainbase mcp connect notion --json        # {link_id, url, expires_at, server}
 | `1` | Failed, declined, superseded, expired, refused, or Brainbase stopped answering. |
 | `130` | Interrupted with Ctrl-C; the link keeps working until it expires. |
 
+### `brainbase agent mcp add | remove | enable | disable | search`
+
+These change the cloud agent at once, with no manifest edit or push.
+
+| Command | What it does |
+| --- | --- |
+| `brainbase agent mcp add <name> [--url <url> \| --command <cmd> --arg <arg>…] [--disabled]` | Adds a server to the cloud agent, or changes one. Fields you leave out keep their current value, so a server added in the web app keeps its headers and sign-in. If it uses OAuth, run `brainbase agent mcp connect <name>` next. |
+| `brainbase agent mcp remove <name>` | Removes it; asks first, `--yes` skips the question. |
+| `brainbase agent mcp enable <name>` / `disable <name>` | Switches a server on or off. Off, the agent stops seeing its tools; its settings and sign-in are kept. |
+| `brainbase agent mcp search <query...> [--source registry\|pipedream\|brainbase] [--limit <1-50>]` | Searches the MCP Registry, Pipedream and Brainbase catalogs; each result says whether it needs authorization and the command that adds it. `--json` prints `{results, errors}`. |
+| `brainbase mcp add <registry-name> [--name <local-name>] [--agent <id>]` | Looks a catalog server up by its exact name (for example `io.github.example/linear`) and writes its remote URL into the local `brainbase.agent.yaml`; `brainbase agent push` sends it. Asks first; `--yes` skips the question. |
+
+`brainbase agent tool list [server]` asks each remote server for its tools through the Brainbase MCP proxy with the agent's stored sign-in, and `brainbase agent tool call <server> <tool> --arg key=value` calls one (it asks before a tool that does not say it only reads; `--yes` skips that).
+
 ### `brainbase mcp check`
 
-Probes every enabled server through the Brainbase proxy and reports whether it answers. Runs automatically during sandbox bootstrap; reach for it when a tool call fails rather than a tool being missing. `--json` emits `{ check_status, servers[] }` on one line. Exit code reflects whether the check ran: `0` whenever the probe completed, even if every server is unhealthy; `1` only when the check could not run (then plain text on stderr, no JSON, which the platform reads as `check_status: failed`). URLs are stripped and known credential shapes redacted. `BRAINBASE_MCP_CHECK_TIMEOUT_MS` (default `8000`) bounds the per-server wait.
+Probes every enabled remote server in the harness config this folder has (written by `brainbase agent pull`) through the Brainbase proxy and reports whether it answers. Runs automatically during sandbox bootstrap; reach for it when a tool call fails rather than a tool being missing. `--json` emits `{ check_status, servers[] }` on one line. Exit code reflects whether the check ran: `0` whenever the probe completed, even if every server is unhealthy; `1` only when the check could not run (then plain text on stderr, no JSON, which the platform reads as `check_status: failed`). URLs are stripped and known credential shapes redacted. `BRAINBASE_MCP_CHECK_TIMEOUT_MS` (default `8000`) bounds the per-server wait.
 
-`list` reports what the cloud holds; `check` dials the servers from inside the sandbox. A server can be authorized and unreachable, or reachable and unauthorized.
+`agent mcp list` reports what the cloud holds; `mcp check` dials the servers from inside the sandbox. A server can be authorized and unreachable, or reachable and unauthorized.
 
 ## 6. Control-plane endpoints behind the CLI
 
@@ -131,9 +147,9 @@ Relative to `https://api.brainbaselabs.com/v2/cli` (not the public API; it chang
 
 | Endpoint | Used by | Scope |
 | --- | --- | --- |
-| `GET /agents/{agent_id}/mcp-servers` | `mcp list`, `mcp connect` | none |
-| `POST /agents/{agent_id}/mcp-connect-links` | `mcp connect` | publish |
-| `GET /mcp-connect-links/{link_id}` | `mcp connect`, while it waits | none |
+| `GET /agents/{agent_id}/mcp-servers` | `agent mcp list`, `agent mcp connect` | none |
+| `POST /agents/{agent_id}/mcp-connect-links` | `agent mcp connect` | publish |
+| `GET /mcp-connect-links/{link_id}` | `agent mcp connect`, while it waits | none |
 
 `GET .../mcp-servers` returns each server's transport, enabled state, authorization state (`none`, `oauth_required`, `oauth_connected`, `oauth_expired`) and last connectivity result. `POST .../mcp-connect-links` takes the server's name and returns `{ link_id, url, expires_at, server }`; `GET /mcp-connect-links/{link_id}` reports `status`: `pending`, `opened`, `connected`, `failed` (with `error_code`) or `expired`. An unrouted `404` means an older control plane without these routes; a `404` with `{"detail":"Agent not found"}` is a real answer.
 
@@ -158,7 +174,7 @@ Relative to `https://api.brainbaselabs.com/v2/cli` (not the public API; it chang
 
 An orchestration can own custom MCP server definitions independent of any member's tools; every member receives them the next time it bootstraps a task. Use one when several agents in the same process need the same tool server.
 
-Console: open the orchestration's Tools page; pick a server from the directory or click Add custom server; enter a name, transport (a URL, or a command that runs in the member's sandbox), and any arguments, headers or environment variables; click Add server.
+Console: open the orchestration's Tools page; pick a server from the directory or click Add custom server; enter a name, transport (a URL, or a command that runs in the member's sandbox), and any arguments, headers or environment variables; click Add server. CLI: `brainbase orchestration mcp add <name> --url <url>` (or `--command <cmd> --arg <arg>`; `--oauth` marks a server whose sign-in is finished in the web app), `brainbase orchestration mcp list` and `brainbase orchestration mcp remove <name>`, each taking `--orchestration`, `-o <id|name>`.
 
 Composition by name at each task bootstrap, in priority order:
 
@@ -173,9 +189,9 @@ Rules:
 - Destination validation as in section 2.
 - Edits land on the next manifest pull (for most tasks, the next task bootstrap). A running task picks up a change only if it pulls again (harness restart or in-task `brainbase agent pull`). Removing a server, or removing an agent from the orchestration, takes effect on the next manifest pull.
 - One orchestration per agent: adding an agent already in another orchestration fails with `409`. An agent that still belongs to more than one (added before this rule) inherits nothing from either; the inherited-tools read reports the condition.
-- Non-goals for v1: no orchestration-level OAuth (every orchestration server authenticates with static headers, env or secret references); the legacy kafka (KLS-hosted) runtime does not receive orchestration MCP servers; no separate health status for inherited servers.
+- Non-goals for v1, per the docs page: no orchestration-level OAuth (every orchestration server authenticates with static headers, env or secret references). CLI 0.70.5's `orchestration mcp add --oauth` and `agent mcp connect` ("one inherited from an orchestration is authorized in the web app") point at a web-app sign-in for shared servers, so check the live Tools page. Also: the legacy kafka (KLS-hosted) runtime does not receive orchestration MCP servers; no separate health status for inherited servers.
 
-On the agent's Tools page an inherited server shows as a read-only block naming the source orchestration with **Override** and **Suppress**. Override copies the server's URL or command to the agent as an agent-owned row, where it wins the normal way; env and header values are never returned by the API, so enter them again or reference orchestration secrets as `${NAME}`. Suppress adds a disabled row of the same name so the agent stops receiving it. The inherited definition is never copied onto the agent: `brainbase agent status` shows it for visibility, `brainbase mcp list` prints it as inherited, but `brainbase agent push` leaves the orchestration's copy unchanged and warns if you edited the inherited block locally. Inherited servers are delivered only to sandboxes; a stale local `brainbase.agent.yaml` never contains them.
+On the agent's Tools page an inherited server shows as a read-only block naming the source orchestration with **Override** and **Suppress**. Override copies the server's URL or command to the agent as an agent-owned row, where it wins the normal way; env and header values are never returned by the API, so enter them again or reference orchestration secrets as `${NAME}`. Suppress adds a disabled row of the same name so the agent stops receiving it. The inherited definition is never copied onto the agent: `brainbase agent status` shows it for visibility, `brainbase agent mcp list` prints it as inherited, but `brainbase agent push` leaves the orchestration's copy unchanged and warns if you edited the inherited block locally. Inherited servers are delivered only to sandboxes; a stale local `brainbase.agent.yaml` never contains them.
 
 ## 9. Orchestration MCP API
 

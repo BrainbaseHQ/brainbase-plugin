@@ -5,7 +5,8 @@ https://docs.brainbaselabs.com/docs/agent-lifecycle (Testing), https://docs.brai
 https://docs.brainbaselabs.com/docs/monitoring/evaluations (comparison and credits), https://docs.brainbaselabs.com/cli/commands/agent,
 https://docs.brainbaselabs.com/cli/commands/task, https://brainbaselabs.com/pricing,
 https://app.brainbaselabs.com/changelog (entries dated 2026-08-25, 2026-08-28, 2026-09-03, 2026-09-04, 2026-09-11, 2026-10-29, 2026-10-30)
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 Contents: Status and access · How benchmarks work · Build (create or import, cases, checks,
 environment) · Permissions · Run · Results · Baselines and comparisons · Benchmarks and
@@ -237,7 +238,7 @@ https://brainbaselabs.com/pricing.
 | `brainbase agent delete` refuses outright an agent with a benchmark run in progress. | `cli/commands/agent` |
 | Task metadata keys `brainbase_benchmark_*` belong to Brainbase; `brainbase task update` refuses to set or unset them, naming the key, and changes nothing. | `cli/commands/task` |
 | Task and thread API records carry a `benchmark_attempt_id` field (shown in response examples, not described). | `api/tasks/*`, `api/threads/*` |
-| `benchmark run --watch` and `benchmark run watch` exit `130` on Ctrl-C and the run keeps going. No `benchmark` command reference page exists and `cli/commands` does not list the group. | `cli/reference/exit-codes` |
+| `benchmark run --watch` and `benchmark run watch` exit `130` on Ctrl-C and the run keeps going. The `brainbase benchmark` commands are listed in `api-endpoints.md`. | `cli/reference/exit-codes`, `cli/commands/benchmark` |
 | Benchmark mutations are among the API writes that check `publish` unconditionally. | `cli/reference/pat-scopes` |
 
 ## Changelog history
@@ -246,7 +247,7 @@ https://brainbaselabs.com/pricing.
 | --- | --- | --- |
 | 2026-08-25 | Agent Benchmarking (beta, tag: agents) | New Benchmarks section on each agent: build a library of test cases, edit individually or in a spreadsheet-style view, version them, archive or export a library. Plan and launch a run across one or more models with configurable repetitions and concurrency, review estimated cost, confirm before anything starts. Watch a run live with per-case progress, evidence and artifacts; cancel a run in progress. Overview leads with the most recent score, trend against prior runs, execution coverage and regressions, with drill-down and comparisons against a baseline. Quality scores and execution health are always shown separately; partial results show how many cases they cover. Contact support to enable. |
 | 2026-08-28 | Fixes and Improvements | Each test case can define its own checks and scoring weights; results explain why a case passed or failed; a run's full results can be exported. Run setup is three guided steps; a run can be stopped in progress. |
-| 2026-09-03 | Developer Updates | Benchmarks can be authored, imported, run, and inspected without leaving the terminal; the CLI covers the full lifecycle from draft to results. (No command reference page in the docs.) |
+| 2026-09-03 | Developer Updates | Benchmarks can be authored, imported, run, and inspected without leaving the terminal; the CLI covers the full lifecycle from draft to results (`brainbase benchmark …`, `cli/commands/benchmark`). |
 | 2026-09-04 | Fixes and Improvements | Each test case gets a real Checks section with a structured rubric editor, showing which criteria the judge found met or missed. The benchmarks overview charts every comparable run in order with drill-down. |
 | 2026-09-11 | Fixes and Improvements | A run that hits a credit or plan limit pauses instead of scoring the blocked case as a failure, and can be resumed where it left off. Runs show an upfront sandbox-time cost estimate and can fan out to more concurrent case runs (beta). Evaluations that grade agent responses, used by benchmarks, consume credits like a regular model call. |
 | 2026-10-29 | Fixes and Improvements | A benchmark bundle that fails to import shows a plain-language error in the dialog instead of a raw API message. |

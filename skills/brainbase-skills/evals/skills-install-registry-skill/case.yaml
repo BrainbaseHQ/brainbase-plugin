@@ -1,4 +1,4 @@
 schema_version: "1.1"
 name: skills-install-registry-skill
 expected_outcome: |
-  Uses registry:acme/pdf-tools@1.2.3 in the skills: list, brainbase skill add, and names the install path for Claude Code.
+  Uses registry:acme/pdf-tools@1.2.3 in the skills: list, brainbase skill add (or brainbase agent skill install for the cloud agent), and names the install path for Claude Code.

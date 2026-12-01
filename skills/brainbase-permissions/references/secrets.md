@@ -1,7 +1,8 @@
 # Secrets and credential handling
 
 Source: docs.brainbaselabs.com/docs/agent/secrets, /docs/secrets-at-brainbase, /docs/orchestrations/secrets, /docs/agent/scheduled-agents (Store secrets), /docs/harnesses (Cursor, Factory, and Qoder keys), /docs/bring-your-own-bedrock (Where to set it, Credentials), /docs/agent/tools (Remote MCP destinations, inherited servers), /docs/monitoring/benchmarks (Configure the environment), /cli/reference/environment (Authentication, Integration credentials, Built-in MCP overrides), /cli/reference/files, /cli/reference/control-plane-api (Secrets), /cli/reference/agent-manifest (secrets note), /cli/quickstart, /cli/concepts/agents, /api/orchestrations/update-orchestration-secrets, /api/agents/get-agent-inherited-secrets; changelog 2026-07-09, 2026-09-01.
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 ## Contents
 
@@ -45,7 +46,7 @@ Saved values are never shown again in the app or through the public API; to chan
 
 Console: agent sidebar **Secrets** area, **Add secret**, key plus value, save. Inherited keys appear with the orchestration they come from and an **Override** action.
 
-CLI: secrets live in `.brainbase/secrets.env` (gitignored, `.env` format). `agent pull` writes it; `agent push` and `brainbase run` read it; `agent env` prints `export` lines; `run` wraps a child command with the file loaded. `agent push` replaces the agent's own secrets from that file and never touches the orchestration's. `brainbase agent status` lists inherited keys by name, flags conflicts and marks overrides; its drift output shows `Secret keys .brainbase/secrets.keys` and `secret_keys_added_since`.
+CLI: secrets live in `.brainbase/secrets.env` (gitignored, `.env` format). `agent pull` writes it; `agent push` and `brainbase run` read it; `agent env` prints `export` lines; `run` wraps a child command with the file loaded. `agent push` uploads the secrets that changed since the last pull, keeps secrets the cloud has that this folder never pulled, and never touches the orchestration's; a secret is removed only with `brainbase agent secret unset <NAME>`. `brainbase agent secret set <NAME>` sets one directly (the value is asked for at a hidden prompt, or read with `--value-stdin`, and never printed), and `brainbase agent secret list` prints the agent's own names, then the ones it inherits, with where each comes from. For an orchestration: `brainbase orchestration secret list|set|unset`. `brainbase agent status` lists inherited keys by name, flags conflicts and marks overrides; its drift output shows `Secret keys .brainbase/secrets.keys` and `secret_keys_added_since`.
 
 Control plane:
 
@@ -67,7 +68,7 @@ Templates declare secret placeholders only; the caller supplies values at `POST 
 - **Conflicts**: an agent can belong to one orchestration (`409` on a second); legacy agents in two orchestrations that define the same key with different values get neither injected until an agent-level value is set.
 - **Timing**: add, rotate or remove applies the next time the member starts in a fresh sandbox; removing an agent from the orchestration drops inherited keys at its next fresh start.
 - **Local runs**: `agent pull` writes only the agent's own secrets; inherited keys are not in `.brainbase/secrets.env` and not available to a local `brainbase run`.
-- Inherited MCP servers behave similarly: env and header values are never returned by the API, so an **Override** copy needs them re-entered or referenced as `${NAME}` from orchestration secrets; `brainbase mcp connect` refuses inherited servers.
+- Inherited MCP servers behave similarly: env and header values are never returned by the API, so an **Override** copy needs them re-entered or referenced as `${NAME}` from orchestration secrets; `brainbase agent mcp connect` refuses inherited servers.
 - Changelog 2026-09-01 "Share Secrets Across an Orchestration's Agents" introduced this.
 
 ## 6. Keeping credentials out of argv, prompts and git
@@ -81,7 +82,7 @@ Templates declare secret placeholders only; the caller supplies values at `POST 
 |---|---|---|
 | `BRAINBASE_SLACK_BOT_TOKEN` (`xoxb-…`) | `agent connect slack` | `--bot-token` |
 | `BRAINBASE_SLACK_SIGNING_SECRET` | `agent connect slack` | `--signing-secret` |
-| `BRAINBASE_LINEAR_CLIENT_SECRET` | `agent connect linear`, `agent surface linear connect|reconnect` | `--client-secret` |
+| `BRAINBASE_LINEAR_CLIENT_SECRET` | `agent connect linear`, `agent surface linear reconnect` | `--client-secret` |
 | `BRAINBASE_LINEAR_WEBHOOK_SIGNING_SECRET` | same | `--webhook-signing-secret` |
 | `BRAINBASE_STDIN_TIMEOUT_MS` | how long piped stdin may stay silent (default `5000`, clamped 100 ms to 10 min); silence after some bytes is an error, not a short read | — |
 

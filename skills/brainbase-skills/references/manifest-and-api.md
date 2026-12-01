@@ -1,7 +1,8 @@
 # Skills in the agent manifest, the sync commands and the API
 
 Source: https://docs.brainbaselabs.com/cli/reference/agent-manifest, https://docs.brainbaselabs.com/cli/commands/agent, https://docs.brainbaselabs.com/cli/concepts/syncing, https://docs.brainbaselabs.com/cli/reference/control-plane-api, https://docs.brainbaselabs.com/cli/quickstart, https://docs.brainbaselabs.com/api, https://docs.brainbaselabs.com/api/agents/create-agent, https://docs.brainbaselabs.com/api/agents/update-agent, https://docs.brainbaselabs.com/api/agents/get-agent, https://docs.brainbaselabs.com/api/threads/create-thread, https://docs.brainbaselabs.com/api/templates/create-template, https://docs.brainbaselabs.com/docs/agent/versions, https://docs.brainbaselabs.com/cli/commands/task, https://docs.brainbaselabs.com/cli/concepts/templates, https://docs.brainbaselabs.com/cli/commands/template, https://app.brainbaselabs.com/changelog
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 Contents: the manifest `skills` list · where it sits in the manifest · how `pull`, `push`, `create`, `unpack` and `sync` treat skills · the control-plane manifest and revision · the `skills` field on the agents API · threads and templates APIs · versions, pins and `task create --version` · templates as the related packaging unit.
 
@@ -73,21 +74,22 @@ Reserved blocks `commands`, `hooks` and `files` parse but are not synced; a non-
 | Command | Skills behaviour |
 | --- | --- |
 | `brainbase agent init` | Writes a starter manifest (no `skills` block) offline; `--full` includes a commented one. |
-| `brainbase agent create` | Scaffolds a manifest if none, then claims it in the cloud; reads the manifest, so a version range is rejected before any cloud write. Partial outcome `CREATED (NO CONTENT)` means the agent exists but local content did not upload; the retry is `agent push`. |
-| `brainbase agent pull [<id>]` | Resolves the `skills` list and lays each skill into the harness path for the cloud agent's harness (`--harness` is ignored on pull) at `--scope global|project`. Refuses to overwrite locally edited runtime config unless `--force`. `--link` links first; `--run-entrypoint` runs the entrypoint afterwards. Inside a sandbox this is the step that installs the agent's declared skills before the entrypoint and the in-VM runner start. |
-| `brainbase agent push` | Sends instructions, entrypoint, playbooks, **skills**, MCP servers, evals and `default_model` via `PUT /v2/cli/agents/{agent_id}/manifest` (scope `publish`). An unpinned registry skill resolves to the latest published version on each push (changelog, 2026-06-12). `--force` keeps the local side of content conflicts. Refused from inside a pinned task. |
+| `brainbase agent create` | With no name, claims the folder's manifest in the cloud (`--from <dir>` writes a starter manifest first when it has none); reads the manifest, so a version range is rejected before any cloud write. Partial outcome `CREATED (NO CONTENT)` means the agent exists but local content did not upload; the retry is `agent push`. |
+| `brainbase agent pull [<id>]` | Resolves the `skills` list and lays each skill into the harness path for the cloud agent's harness (`agent pull` has no `--harness` flag) at `--scope global|project`. Refuses to overwrite locally edited runtime config unless `--force`. `--link` links first; `--run-entrypoint` runs the entrypoint afterwards. Inside a sandbox this is the step that installs the agent's declared skills before the entrypoint and the in-VM runner start. |
+| `brainbase agent push` | Uploads what changed here since the last pull: instructions, playbooks, **skills**, MCP servers, evals, secrets, the entrypoint, harness and model, via `PUT /v2/cli/agents/{agent_id}/manifest` (scope `publish`). What the cloud has and this folder never pulled is kept; a skill is removed only when you delete it from `brainbase.agent.yaml`. An unpinned registry skill resolves to the latest published version on each push (changelog, 2026-06-12). It stops when the cloud changed the same thing; `--force` overwrites the cloud with the local copy. Refused from inside a pinned task. |
 | `brainbase agent unpack` | Installs the claimed agent into a harness layout (`--harness`, `--scope`) offline inside a sandbox; reads the manifest, so it validates skill versions too. |
 | `brainbase sync` | Reconciles the folder with the cloud using per-component hashes in `.brainbase/sync-state.json`: pulls down skills and instructions a teammate updated while preserving local edits. `--harness` and `--scope` force a target. Exits `0` with nothing to do. |
 | `brainbase agent status` | Shows local-versus-cloud drift per component, including skill entries, before you push. `--json` available; exits `1` if the control plane is unreachable. |
-| `brainbase agent versions diff <v> [<v>]` | Lists skills entry by entry alongside playbooks and MCP servers. |
+| `brainbase agent version diff <version> [other]` | Lists skills entry by entry alongside playbooks and MCP servers. |
+| `brainbase agent skill install\|list\|uninstall` | Installs, lists or removes a registry skill on the cloud agent at once, without a manifest edit (`references/cli-skill-commands.md`). Run `agent pull` afterwards so the folder's `skills:` list matches. |
 
-`agent versions restore` rolls the cloud back and leaves the folder alone; run `agent pull` before editing or pushing again.
+`agent version restore` rolls the cloud back and leaves the folder alone; run `agent pull` before editing or pushing again.
 
 ## The control-plane manifest and revision
 
 `GET /v2/cli/agents/{agent_id}/manifest` returns the agent's whole content as a list of components (instructions, skills, MCP servers, playbooks, evals), each with its files and a content hash, plus the current `revision`; it may also return `warnings` for content the server could not represent.
 
-`PUT /v2/cli/agents/{agent_id}/manifest` is a **whole-manifest replacement**, reconciled per component type: components present are created or updated, and components absent are unlinked or archived. Pass `base_revision` so the server refuses with a conflict when the cloud has moved. Archive-on-absence is opt-in per request only for playbooks (`reconcile_playbooks`) and evals (`reconcile_evals`); the docs name no such flag for skills, so read a skill entry's absence as unlinking it. Requires `publish`.
+`PUT /v2/cli/agents/{agent_id}/manifest` is a **whole-manifest replacement**, reconciled per component type: components present are created or updated, and components absent are unlinked or archived. Pass `base_revision` so the server refuses with a conflict when the cloud has moved. Archive-on-absence is opt-in per request only for playbooks (`reconcile_playbooks`) and evals (`reconcile_evals`); the docs name no such flag for skills, so read a skill entry's absence as unlinking it. Requires `publish`. On top of this endpoint, `brainbase agent push` in CLI 0.70.5 uploads only what changed since the folder's last pull and keeps what the cloud has that the folder never pulled, so a skill leaves the agent only when you delete its entry from `brainbase.agent.yaml`.
 
 `GET /v2/cli/agents/{agent_id}/revision` returns `{"revision": <n>}`, a hash over instructions, skills, MCP servers, active playbooks, active evals and secret key names. Adding or removing a skill moves it. It does not cover integrations.
 
@@ -141,13 +143,13 @@ Whether the API accepts GitHub or local sources is undocumented; see `references
 
 ## Versions, pins and `task create --version`
 
-A version is a snapshot of the agent's definition: instructions, entrypoint, installed skills, tools, playbooks, harness and default model, captured automatically a few seconds after an edit settles. Pinning (Versions page, or `brainbase agent versions pin <version>`) makes new tasks run that version until unpinned.
+A version is a snapshot of the agent's definition: instructions, entrypoint, installed skills, tools, playbooks, harness and default model, captured automatically a few seconds after an edit settles. Pinning (Versions page, or `brainbase agent version pin <version>`) makes new tasks run that version until unpinned.
 
 | Frozen by the pin | Always current |
 | --- | --- |
 | Installed skills (which ones are installed) | Skill file contents, which follow the current skill version |
 
-Limits the docs state: a task's version is fixed when it is created; skill file contents are not frozen, so a pinned task installs the skills the version lists at their current contents; pushing configuration from inside a pinned task with the CLI is refused. `brainbase task create --version <v>` (and `agent_version_id` on `POST /v2/tasks`) freezes the same set for one task, with the same carve-out for skill contents. `agent versions pin` and `unpin` ask first and need `--yes` with no terminal or `--json`.
+Limits the docs state: a task's version is fixed when it is created; skill file contents are not frozen, so a pinned task installs the skills the version lists at their current contents; pushing configuration from inside a pinned task with the CLI is refused. `brainbase task create --version <v>` (and `agent_version_id` on `POST /v2/tasks`) freezes the same set for one task, with the same carve-out for skill contents. `agent version pin` and `agent version unpin` ask first and need `--yes` with no terminal or `--json`.
 
 To freeze a skill's contents as well, pin its registry version in the source string (`registry:creator/slug@1.4.0`) and push; the pinned agent version then lists that exact skill version.
 

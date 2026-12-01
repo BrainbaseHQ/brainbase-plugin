@@ -1,235 +1,247 @@
-Source: https://docs.brainbaselabs.com/cli/commands/task; https://docs.brainbaselabs.com/docs/models (task update --model); changelog 2026-10-30 Developer Updates, 2026-09-22 Steer Running Agent Tasks, 2026-08-14 Fixes and Improvements
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Source: https://docs.brainbaselabs.com/cli/commands/task; https://docs.brainbaselabs.com/cli/scripting; https://docs.brainbaselabs.com/cli/reference/exit-codes
+Source: https://docs.brainbaselabs.com/cli/concepts/agents (self-loop trees and `task stop --tree`); https://docs.brainbaselabs.com/docs/models (`task update --model` refusals)
+Snapshot: 2026-12-01
 
 # `brainbase task`
 
 ## Contents
 
-- Overview and credentials
+- Overview, targeting, and credentials
 - `task create`
 - `task list`
+- `task get`
+- `task logs` (and `--follow`)
 - `task send`
 - `task stop`
-- `task get`
+- `task tree`
 - `task update`
 - `task delete`
-- `task logs` (and `--follow`)
+- `task files list|cat|download|upload|delete`
 - Dispatch and assert in CI
-- JSON errors
+- Exit codes and JSON errors
 
-## Overview and credentials
+## Overview, targeting, and credentials
 
-`create` starts a task and its first run; `list`, `get` and `logs` are read-only. Every subcommand takes `--json` and works without a TTY. A task spends credits (the run, its sandbox, and any eval judges); what a task is and how it is monitored is in `brainbase-platform`.
+`brainbase task <command>` (or `bb task <command>`): `create`, `list`, `get`, `logs`, `send`, `stop`, `tree`, `update`, `delete`, and the `files` sub-group. Every command takes the global flags `--json`, `--yes` (`-y`), `--help` (`-h`), and `--no-color`.
 
-Task commands, including eval verdicts on `task get`, use the saved PAT when the login session cannot be used. In CI set `BRAINBASE_TOKEN` to select a PAT ahead of either saved credential; a PAT stored by `token create` is not enough on its own there. Updating a task needs edit access to its agent (with a PAT, the `publish` scope).
+Spends credits: `task create` and `task send` start agent turns (the run, its sandbox, and any evaluation judges). Destructive (marked so by the CLI): `task delete` and `task files delete`.
+
+| Thing | Rule |
+| --- | --- |
+| `<task>` argument | The task id, or 6 or more leading characters of a recent one. |
+| `--agent`, `-a <id\|name>` on `create` | The agent to run on. Default: `BB_AGENT`, then the linked folder (`brainbase.agent.yaml`), then the default agent (`brainbase agent use`), then a picker. |
+| `--agent`, `-a <id\|name>` on `list` | Only this agent's tasks (default: `BB_AGENT`). |
+| `--agent`, `-a <id\|name>` elsewhere | Look a short task id up among this agent's tasks. |
+
+Credentials follow the usual order (`BRAINBASE_TOKEN`, then the login session, then the saved token). In CI export `BRAINBASE_TOKEN`; changing a task needs the `publish` scope on a PAT.
 
 ## `task create`
 
-Create a task on an agent and start its first run. Without `--agent`, the agent claimed in `brainbase.agent.yaml` is used.
+Start a task. `brainbase task create [message...] [flags]`
 
 ```bash
-brainbase task create --message "triage the open PRs"
-brainbase task create --agent <agent-id> --message "triage the open PRs"
-brainbase task create --message "run the smoke suite" --wait
-brainbase task create --message "replay yesterday's ticket" --version v11
-brainbase task create --message "run the smoke suite" --metadata env=staging --metadata owner=ci
-brainbase task create --message "run the smoke suite" --wait --timeout 900 --json
+brainbase task create "Summarise yesterday's refunds" --wait
+brainbase task create -a Researcher -f data.csv "Analyse this file" --follow
+brainbase task create --message-file brief.md --title "Review"
+brainbase task create "Investigate the alert" --metadata ticket=4821 --json
 ```
 
-```text
-Task ID: 09d61d87-311a-414e-b6e2-76376b5eaf21
-Agent ID: 2ff01836-b183-478b-89d5-cd2f77118c25
-Status: initializing
-First run accepted.
-```
+The message is the arguments, `--message`, or `--message-file` (a file, or `-` for stdin); at a terminal it is asked for when none is given. With `--interface`, the task runs on the interface's own agent.
 
 | Flag | Description |
 | --- | --- |
-| `--message <text>` | Required. The first user message. |
-| `--agent <id>` | Override the agent claimed in `brainbase.agent.yaml`. |
-| `--title <text>` | Optional task title. |
-| `--model <id>` | Model override for this task only. |
-| `--version <version>` | Run a saved agent version: `12`, `v12` or a version id. Overrides a pin for this task. `--json` adds `agent_version_id` and `version_number`. |
-| `--interface <id>` | Open the task as a build conversation for this interface. Without `--agent`, the interface's agent is used. |
-| `--metadata key=value` | Label the task. Repeatable; splits on the first `=`; each key once. |
-| `--wait` | Block until the task reaches a terminal status, then exit accordingly. |
-| `--timeout <secs>` | Give up waiting after `<secs>` and exit 1. Requires `--wait`. |
-| `--json` | Emit one JSON object and nothing else. |
+| `--agent`, `-a <id\|name>` | The agent (see targeting above). |
+| `--message <text>` | The first message, instead of the arguments. |
+| `--message-file <file\|->` | Read the first message from a file, or `-` for stdin. |
+| `--title <text>` | Task title (default: named automatically). |
+| `--file`, `-f <path>` | Attach a local file to the first message. Repeatable, 25 MB each. Files are uploaded to the workspace under `uploads/` and named in the first message. |
+| `--model <id>` | Model for this task (ids: `brainbase model list`). |
+| `--version <v>` | Run a saved version of the agent: `12`, `v12`, or a version id. |
+| `--interface <id>` | Open it as a build conversation for this interface (on the interface's agent). |
+| `--metadata <key=value>` | Label the task. Repeatable. |
+| `--wait`, `-w` | Block until the task finishes; exit 1 unless it succeeded. |
+| `--timeout <secs>` | With `--wait`: give up after this many seconds and exit 1. |
+| `--follow` | Print the transcript live until the task settles (Ctrl-C detaches). |
 
-Without `--wait` the command prints the task id and exits; the run continues on the platform. With `--wait` it polls, printing each status change, and the exit code reports the outcome. `--version` looks the version up before creating anything (an unknown version creates no task) and freezes the version's instructions, entrypoint, installed skills, tools, playbooks, harness and default model, while secrets, credentials, machine settings, permission rules, connections and skill contents stay current. Only your own login or token can choose a version.
+Without `--wait` or `--follow` the command returns once the first run is accepted. `--json` prints `task_id`, `agent_id`, and `status`; with `--wait`, also `outcome` and `exit_code`; with `--follow`, then one event per line.
 
-Exit codes with `--wait`:
-
-| Code | Meaning |
-| --- | --- |
-| `0` | The task finished as `success`. |
-| `1` | The task finished as `fail` or `need_more_info`, or `--timeout` elapsed. |
-| `130` | Ctrl-C. The task keeps running. |
-
-`need_more_info` is not a pass: the agent stopped mid-work and needs something from you, including a run that hit its token or turn budget. Giving up on `--timeout` is not observing a pass either.
-
-Under `--json --wait` exactly one line prints after the task settles:
-
-```json
-{
-  "task_id": "09d61d87-311a-414e-b6e2-76376b5eaf21",
-  "agent_id": "2ff01836-b183-478b-89d5-cd2f77118c25",
-  "status": "success",
-  "outcome": "terminal",
-  "exit_code": 0
-}
-```
-
-`outcome` is `terminal` (settled), `timeout` (`--timeout` elapsed) or `interrupted` (Ctrl-C).
+`--wait` passes only on a task that succeeded. A task that ends needing more information from you, a failed task, and a timeout all exit 1, so none of them reads as a pass. Ctrl-C exits 130 and the task keeps running; stop it with `task stop`.
 
 ## `task list`
 
-Recent tasks you can reach, newest first; metadata only (`task ls` is an alias).
+List recent tasks you can reach, newest first. `brainbase task list [flags]`
 
 ```bash
-brainbase task list
-brainbase task list --agent <agent-id> --limit 20
-brainbase task list --json
-brainbase task ls --interface <interface-id>
-brainbase task list --metadata env=staging --metadata owner=ci
-```
-
-Each entry prints status and title, the task id, then `agent <id> · created <timestamp>`.
-
-| Flag | Description |
-| --- | --- |
-| `--agent <id>` | Only this agent's tasks. Omitted, every task you can reach. |
-| `--interface <id>` | Only this interface's build conversations (a plain list hides them). |
-| `--metadata key=value` | Only tasks carrying this label. Repeatable; a task must carry every label given. A key containing `:` cannot be filtered on. |
-| `--limit <n>` | 1–200; server default 50. |
-| `--json` | Emit the task array and nothing else. |
-
-## `task send`
-
-Send a follow-up message, including while the agent is still running. This is how you answer an agent that stopped to ask a question (for example a build conversation started by `brainbase interface build`).
-
-```bash
-brainbase task send <task-id> "Use the ticket owner's display name"
+brainbase task list -a "Refund desk" --status fail
+brainbase task list --metadata ticket=4821 --limit 20 --json
 ```
 
 | Flag | Description |
 | --- | --- |
-| `--input-id <uuid>` | Recover a send whose answer was lost, using its original id and the identical message. |
-| `--generation <n>` | When retrying, pass the generation the first attempt printed. Omitted, a fresh one is read. |
-| `--json` | Emit the receipt, including `expected_generation`. |
+| `--agent`, `-a <id\|name>` | Only this agent's tasks (default: `BB_AGENT`). |
+| `--interface <id>` | Only this interface's build conversations (a plain list hides build conversations). |
+| `--metadata <key=value>` | Only tasks carrying this label. Repeatable; all must match. |
+| `--status <value>` | Only tasks in this status (`running`, `idle`, `success`, `fail`, …), filtered from the page the server returns. |
+| `--limit <n>` | At most this many (1-200, server default 50). |
 
-Exits 0 when the message was queued, dispatched, submitted or completed; 1 when unconfirmed, cancelled, failed, or the request errored.
-
-## `task stop`
-
-Stop a task's running execution and cancel any follow-ups still waiting. A cancelled follow-up keeps its text but a later message does not replay it. Before stopping, the command prints the task's generation and the exact retry command on stderr. A stop covers the task as it stood at that generation, so a follow-up sent after it is not cancelled. If a stop is interrupted or unconfirmed, run the printed command with the same `--generation` rather than a fresh stop that could cancel newer work. A turn still starting or finalizing cannot be stopped yet: wait a second and retry.
-
-```bash
-brainbase task stop <task-id>
-brainbase task stop <task-id> --generation 3
-```
-
-```text
-Task ID: 4aac86b3-7c1e-4f5a-9d2b-3e8f6a1c0b57
-Status: success
-Stop generation: 3
-Cancelled follow-ups: 0
-```
-
-| Flag | Description |
-| --- | --- |
-| `--generation <n>` | The generation to stop at. |
-| `--json` | Emit the stopped task record with `expected_generation` and `cancelled_inputs`. |
-
-Exits 0 when confirmed; 1 when refused, failed or unconfirmed (reason and retry command on stderr). Ctrl-C on `task create --wait` or `task logs --follow` only detaches; `task stop` is how you cancel remote work. Stop from the CLI shipped in v0.35.0 (changelog, 2026-09-22).
+`--json` prints the tasks as an array. `task ls` is not listed as a command or an alias in 0.70.5; use `task list`.
 
 ## `task get`
 
-One task: status, agent, model (`agent default` when it follows its agent), creation time, machine and sandbox, caller metadata, and the eval verdicts recorded against it. `--json` nests the task under `task` next to `eval_runs`. A failed task prints the reason under `failure`; if Brainbase stopped the task because credits ran out or a billing limit was reached, `failure` says so with the service's detail (add credits or raise the limit, then run again).
+Show a task: status, agent, model, sandbox, and evaluation verdicts. `brainbase task get <task> [flags]`
 
 ```bash
-brainbase task get <task-id>
-brainbase task get <task-id> --json
+brainbase task get 3f2a91c0
+brainbase task get 3f2a91c0 -a "Refund desk" --json
 ```
 
-## `task update`
-
-Rename a task, change its labels, switch its model, or return it to the agent's default. Works on a running task; never prompts; at least one change flag required. Without `--json` prints a summary; with it, the full task record `task get --json` returns under `task`.
-
-```bash
-brainbase task update <task-id> --title "Nightly smoke run" --metadata env=staging
-brainbase task update <task-id> --model claude-sonnet-5-5
-brainbase task update <task-id> --clear-model
-```
-
-| Flag | Description |
-| --- | --- |
-| `--title <text>` | New title, trimmed; blank refused; at most 200 characters. |
-| `--clear-title` | Remove the title (automatic titling may name it again later). |
-| `--metadata key=value` | Set one label, keep the others. Repeatable. |
-| `--unset-metadata <key>` | Remove one label. Repeatable; a missing label is ignored. |
-| `--clear-metadata` | Remove every label. With `--metadata`, the labels become exactly the ones given. |
-| `--model <id>` | Model for the next turn (a running turn keeps its model). Blank or malformed ids are refused before any request. |
-| `--clear-model` | Return to the agent's default from the next turn. Not with `--model`. |
-| `--json` | Print the updated task record only. |
-
-`--metadata` and `--unset-metadata` send only the labels you name and the server merges them, so concurrent writers keep each other's labels (against an older control plane the whole map is sent and writers can overwrite each other). Reserved keys are refused by name: `_parent_link_verified`, the `brainbase_benchmark_*` keys, `brainbase_interface_id`, `brainbase_interface_viewer`. The server decides whether a model fits: an unknown id, `auto` on a harness other than Kafka or OpenCode, or any model on a Cursor, Factory or Qoder task is refused with the server's reason. Exits 0 on update, 1 on any usage error, refusal or request error. The API equivalent is `PATCH /v2/tasks/{task_id}` with `model`, `clear_model`, `metadata_patch` (changelog, 2026-10-30).
-
-## `task delete`
-
-Permanently delete a task and tear down its sandbox; cannot be undone. A running task is not deleted: stop it first. The task is read before the prompt, so a running task is reported first.
-
-```bash
-brainbase task delete <task-id>
-brainbase task delete <task-id> --yes --json
-```
-
-| Flag | Description |
-| --- | --- |
-| `--yes`, `-y` | Skip the prompt. Required without a terminal. |
-| `--json` | Emit `{ id, kind, name, deleted }`. Never prompts, so it needs `--yes`. |
+`--json` prints `{"task": …, "eval_runs": […]}`. Flag: `--agent`, `-a`.
 
 ## `task logs`
 
-The transcript, one line per event: messages, reasoning, every tool call and result, and the closing verdict. Each event is collapsed onto one line, so it stays greppable (`grep tool_call.end`).
+Print a task's transcript, one line per event. `brainbase task logs <task> [flags]`
 
 ```bash
-brainbase task logs <task-id>
-brainbase task logs <task-id> --limit 50
-brainbase task logs <task-id> --json | jq '.items[] | select(.type == "tool_call.end")'
-brainbase task logs <task-id> --follow
-brainbase task logs <task-id> --follow --json | jq -r 'select(.type == "idle")'
-```
-
-```text
-2026-08-31T21:40:15.460110Z  user.message  run the smoke suite
-2026-08-31T21:40:31.126370Z  assistant.thinking  Running the suite, then reporting the result.
-2026-08-31T21:40:31.126407Z  tool_call.start  run_tests
-2026-08-31T21:40:31.126407Z  tool_call.end  run_tests → success
-2026-08-31T21:40:37.037864Z  idle  success — all 128 tests passed
-2026-08-31T21:40:37.037864Z  assistant.message  All 128 tests passed.
+brainbase task logs 3f2a91c0
+brainbase task logs 3f2a91c0 --follow
+brainbase task logs 3f2a91c0 -f --json > events.ndjson
 ```
 
 | Flag | Description |
 | --- | --- |
-| `--limit <n>` | Stop after `<n>` events. With `--follow`, the size of the first page before tailing (not a cap on history). |
-| `--follow`, `-f` | Stay attached until the task finishes, including follow-ups sent with `task send`, or Ctrl-C. |
-| `--json` | `{ "items": [...] }` with every raw event. With `--follow`, one raw event per line. |
+| `--agent`, `-a <id\|name>` | Look a short task id up among this agent's tasks. |
+| `--follow`, `-f` | Stay attached and print events as they land (Ctrl-C detaches). |
+| `--limit <n>` | Stop after this many events; with `--follow`, the first page size. |
 
-The human view drops `assistant.message.chunk` deltas where the same turn and subagent already carries the finalized `assistant.message`; where no finalized row exists (mid-turn, after an interrupt, or when `--limit` cuts short) the chunks print. `--json` returns every row.
-
-Following: the server sends a page of recent history then keeps the connection open. A dropped connection reconnects and resumes from the last event (needs a control plane that stamps frames with a cursor; older ones re-send the opening page). Reconnection notices go to stderr. The follow gives up only after the stream has been continuously unreachable for 60 seconds; any reconnect resets the clock, and a task that settled during an outage still exits 0 once the closing event lands. While following, chunk deltas print as they arrive, `--json` is one record per line, and rows arrive in landing order rather than sorted by timestamp. When `task send` queues a message on a finished task, `--follow` stays attached until that follow-up has run.
+`--follow` resumes where it left off after a dropped connection and stays attached until the task finishes and any queued follow-ups have run. `--json` prints `{"items": […]}`; with `--follow`, one event per line (NDJSON).
 
 Exit codes with `--follow`:
 
 | Code | Meaning |
 | --- | --- |
-| `0` | The task reached a terminal state with no follow-up pending. This means the follow finished, not that the task passed: a failed task still exits 0 here. |
+| `0` | The task reached a terminal state. This says the follow finished, not that the task passed; use `task create --wait` when a job must fail on a failed task. |
+| `1` | The stream was refused, or unreachable for 60 seconds. |
 | `130` | Ctrl-C. The task keeps running. |
-| `143` | SIGTERM (a CI step's timeout, a container shutting down). |
-| `1` | The server refused the stream (expired login, unknown task id) or it stayed unreachable for 60 seconds. |
+| `143` | Stopped by SIGTERM (the exit-codes page; a CI step's timeout, for example). |
 
-Use `task create --wait` when the job must go red on a failed task.
+## `task send`
+
+Send a follow-up message. `brainbase task send <task> [message...] [flags]`
+
+```bash
+brainbase task send 3f2a91c0 Also check last week --follow
+brainbase task send 3f2a91c0 --message-file notes.md -f refunds.csv
+```
+
+The message is sent even while the agent is running: it is queued behind the running turn. This is also how you answer an agent that stopped to ask a question, including a build conversation started by `brainbase interface build`. The message is the arguments or `--message-file`; at a terminal it is asked for when omitted.
+
+| Flag | Description |
+| --- | --- |
+| `--agent`, `-a <id\|name>` | Look a short task id up among this agent's tasks. |
+| `--message-file <file\|->` | Read the message from a file, or `-` for stdin. |
+| `--file`, `-f <path>` | Attach a local file. Repeatable, 25 MB each; uploaded to the workspace under `uploads/` first. |
+| `--input-id <uuid>` | Recover an earlier send: its id, with the identical message. |
+| `--generation <n>` | Retry with the generation an earlier send printed. |
+| `--follow` | Then print the transcript live until the task settles. |
+
+Exits 1 when the follow-up is unconfirmed, cancelled, or failed. To retry the same request safely, pass the `--input-id` (and `--generation`) it printed; `--json` errors carry them as details.
+
+## `task stop`
+
+Stop a task. `brainbase task stop <task> [flags]`
+
+```bash
+brainbase task stop 3f2a91c0
+brainbase task stop 3f2a91c0 --tree --reason "Runaway loop"
+```
+
+Stops execution and cancels pending follow-ups, keeping their text; the task is kept and takes new messages. Stopping a task inside a self-loop tree stops everything below it; `--tree` is the explicit form and prints how many tasks were covered (a task outside a tree is refused with `--tree`). The command prints the generation to retry with if the stop is interrupted.
+
+| Flag | Description |
+| --- | --- |
+| `--agent`, `-a <id\|name>` | Look a short task id up among this agent's tasks. |
+| `--tree` | Stop the task and every task below it, and print the receipt. |
+| `--reason <text>` | With `--tree`: recorded with the stop (500 characters max). |
+| `--generation <n>` | Retry with the generation an earlier stop printed. |
+
+Ctrl-C on `task create --wait` or `task logs --follow` only detaches; `task stop` is how you cancel remote work. A self-loop tree that is still running blocks deleting its tasks, agent, or orchestration with `enrollment_retained`; stop the root with `brainbase task stop <root> --tree`, then delete.
+
+## `task tree`
+
+Show a self-loop task and the copies it spawned. `brainbase task tree <task> [flags]`
+
+```bash
+brainbase task tree 3f2a91c0
+brainbase task tree 3f2a91c0 --depth 1 --json
+```
+
+Prints the depth, status, and capacity of each task below this one, and whether it is waiting on children (its own turn is over while tasks below it are still running or queued).
+
+| Flag | Description |
+| --- | --- |
+| `--agent`, `-a <id\|name>` | Look a short task id up among this agent's tasks. |
+| `--depth <n>` | Levels below the task to read (default: all; `0` for the summary alone). |
+| `--max-tasks <n>` | Stop reading after this many tasks (default 500, at most 10000). |
+
+The tree's shared message board is `brainbase board …` (`references/commands-other.md`). Self-loops are set up with `brainbase orchestration self-loop set` (`references/commands-orchestration.md`).
+
+## `task update`
+
+Rename a task, change its labels, or change its model. `brainbase task update <task> [flags]`
+
+```bash
+brainbase task update 3f2a91c0 --title "Refund audit"
+brainbase task update 3f2a91c0 --metadata stage=review --clear-model --json
+```
+
+Changes only what you pass, including while the task runs.
+
+| Flag | Description |
+| --- | --- |
+| `--agent`, `-a <id\|name>` | Look a short task id up among this agent's tasks. |
+| `--title <text>` | New title. |
+| `--clear-title` | Remove the title; automatic titling may name it again. |
+| `--metadata <key=value>` | Set one label, keeping the others. Repeatable. |
+| `--unset-metadata <key>` | Remove one label. Repeatable. |
+| `--clear-metadata` | Remove every label. With `--metadata`, the labels become exactly those given. |
+| `--model <id>` | Model for later turns (applies from the next turn). |
+| `--clear-model` | Go back to the agent's default model. |
+
+Label edits apply in one step on the server, so concurrent edits are kept. The server decides whether a model fits the task's harness and refuses with its own reason; which models run on which harness is in `brainbase-llm-gateway`.
+
+## `task delete`
+
+Delete a task. Destructive. `brainbase task delete <task> [flags]`
+
+```bash
+brainbase task delete 3f2a91c0
+brainbase task delete 3f2a91c0 --yes --json
+```
+
+Permanently deletes a stopped task and its transcript and tears down its sandbox. A running task is refused (exit 5) before anything is asked: deleting never stops one, so run `brainbase task stop` first. Then it asks; `--yes` skips the question and is needed with `--json` or without a terminal. `--json` prints `id`, `kind`, `name`, and `deleted`. Flag: `--agent`, `-a`.
+
+## `task files`
+
+A task's workspace files. All five take `--agent`, `-a <id|name>` to look a short task id up among one agent's tasks.
+
+| Command | What it does | Flags and notes |
+| --- | --- | --- |
+| `task files list <task> [path]` | List files in the workspace, folders first, each with its size and when it changed. | Without a path it lists the workspace root. |
+| `task files cat <task> <path>` | Print a file to standard output exactly as stored. | Binary files can be piped or redirected; `--json` does not change the output. |
+| `task files download <task> <path>` | Save a file under its own name in the current folder. | `--out`, `-O <path>` where to save it. A local file of that name is overwritten. |
+| `task files upload <task> <files...>` | Upload local files into the workspace root, each keeping its name. | `--to <folder>` a folder in the workspace. Every local file is checked before the first upload, so a missing one uploads nothing. |
+| `task files delete <task> <path>` | Delete a file or folder from the workspace. Destructive. | `--recursive`, `-r` for a folder and everything in it. Asks first; `--yes` skips the question. |
+
+```bash
+brainbase task files list 3f2a91c0 reports --json
+brainbase task files cat 3f2a91c0 out/chart.png > chart.png
+brainbase task files download 3f2a91c0 out/refunds.csv --out ~/Downloads/refunds.csv
+brainbase task files upload 3f2a91c0 data.csv notes.md --to inputs
+brainbase task files delete 3f2a91c0 tmp --recursive --yes
+```
+
+An agent's shared folder (not one task's workspace) is `brainbase agent filesystem …` in `references/commands-agent.md`.
 
 ## Dispatch and assert in CI
 
@@ -237,7 +249,7 @@ Use `task create --wait` when the job must go red on a failed task.
 #!/usr/bin/env bash
 set -euo pipefail
 
-# A user-scoped PAT must be exported, not just stored by `token create`.
+# Export a PAT held in the CI secret store; never write its value into the script.
 export BRAINBASE_TOKEN="$BRAINBASE_PAT"
 
 status=0
@@ -249,8 +261,7 @@ result=$(brainbase task create \
 [ "$status" -eq 0 ] && exit 0
 
 # `create` can fail before a task exists (expired PAT, unreachable control
-# plane), so there may be no id to read. Print whatever came back instead of
-# running `logs` on an empty id, and keep the exit code that says what went wrong.
+# plane), so there may be no id to read.
 task_id=$(jq -r '.task_id // empty' <<<"$result" 2>/dev/null || true)
 
 if [ -n "$task_id" ]; then
@@ -263,6 +274,8 @@ fi
 exit "$status"
 ```
 
-## JSON errors
+## Exit codes and JSON errors
 
-Task commands with `--json` report failures as `{"error": {"code": "...", "reason": "...", "message": "...", "details": {}}}` and exit non-zero. A missing confirmation is `code: invalid_input`, `reason: confirmation_required`; a running task on delete is `code: conflict`, `reason: task_running`.
+Task commands use the CLI's general codes: `0` worked, `1` could not be done (including a task that did not succeed under `--wait`), `2` wrong usage or a question that needs `--yes` without a terminal, `3` not signed in or not allowed, `4` not found, `5` conflict (a running task on `task delete`), `130` cancelled. Full table: `references/exit-codes.md`.
+
+With `--json`, errors go to stderr as `{"error": …}`; the scripting page gives the usual shape as `{"error": {"code", "message", "hint"}}`. Test the exit code before parsing.

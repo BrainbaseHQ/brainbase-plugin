@@ -1,5 +1,6 @@
-Source: https://docs.brainbaselabs.com/cli/reference/agent-manifest; https://docs.brainbaselabs.com/cli/quickstart; https://docs.brainbaselabs.com/docs/agent/memory (capabilities.memory); https://docs.brainbaselabs.com/docs/agent/surfaces (surfaces are not in the manifest)
-Snapshot: 2026-11-03
+Source: https://docs.brainbaselabs.com/cli/reference/agent-manifest; https://docs.brainbaselabs.com/cli/quickstart; https://docs.brainbaselabs.com/cli/concepts/agents (runtime configuration); https://docs.brainbaselabs.com/docs/agent/memory (capabilities.memory); https://docs.brainbaselabs.com/docs/agent/surfaces (surfaces are not in the manifest)
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5 (current command names; `agent push` and secrets)
+Snapshot: 2026-12-01
 
 # `brainbase.agent.yaml` field by field
 
@@ -18,14 +19,14 @@ Snapshot: 2026-11-03
 - Reserved fields (`commands`, `hooks`, `files`)
 - What is not in the manifest
 
-`brainbase.agent.yaml` is the committed, declarative source of truth for an agent: edit by hand, then `brainbase agent push`. Cached cloud metadata (slug, URL, org/team, tracking) lives in gitignored `.brainbase/state.json`, never here. The legacy filename `brainbase.yaml` is still read, but writes always go to `brainbase.agent.yaml`. Never put API keys, tokens or other secret values in it, including under MCP `env` or `headers`: secrets belong in gitignored `.brainbase/secrets.env` (written by `agent pull`, synced by `agent push`), and MCP config may reference them with placeholders such as `${GITHUB_TOKEN}`.
+`brainbase.agent.yaml` is the committed, declarative source of truth for an agent: edit by hand, then `brainbase agent push`. Cached cloud metadata (slug, URL, org/team, tracking) lives in gitignored `.brainbase/state.json`, never here. The legacy filename `brainbase.yaml` is still read, but writes always go to `brainbase.agent.yaml`. Never put API keys, tokens or other secret values in it, including under MCP `env` or `headers`: secrets belong in gitignored `.brainbase/secrets.env` (written by `agent pull`, synced by `agent push`) or are set straight on the cloud agent with `brainbase agent secret set <name>`, and MCP config may reference them with placeholders such as `${GITHUB_TOKEN}`. In 0.70.5 `agent push` keeps secrets the cloud has and this folder never pulled; a secret is removed only with `brainbase agent secret unset <name>`.
 
 ## Creating the file
 
 | Command | Use it when |
 | --- | --- |
 | `agent init` | Starting a new agent. Writes an unclaimed manifest and stops: no login, no network. `--full` writes a commented template covering every block. |
-| `agent create` | You want the file and the cloud agent in one step. Scaffolds a manifest if the folder has none, then claims it. |
+| `agent create` | You want the file and the cloud agent in one step. With no name, in a folder whose manifest has no `id`, it claims that manifest; `--from <dir>` claims that folder, writing a starter manifest first when it has none. With a name it creates a cloud agent without touching a manifest. |
 | `agent pull <id>` | The agent already exists in the cloud. Writes a manifest for it into an empty folder. |
 
 Only `schema` and `agent.name` are required; every other field is optional. The starter file:
@@ -85,9 +86,11 @@ evals:
 | --- | --- | --- |
 | `schema` | integer, required | Must be `1`. |
 | `id` | UUID, optional | Cloud agent id. Absent on an unclaimed manifest; `agent create` writes it. Its presence is what makes the manifest claimed. |
-| `harness` | string, optional | `claude-code`, `codex`, `kafka`, `qwen-code`, `opencode`, `openclaw`, `cursor`, `factory`, `qoder`, `pi`. `agent pull` rewrites it to match the cloud. |
+| `harness` | string, optional | `claude-code`, `codex`, `kafka`, `qwen-code`, `opencode`, `openclaw`, `cursor`, `factory`, `qoder`, `pi`. `agent create` creates the cloud agent on it, and `agent pull` rewrites it to match the cloud. Changing it and running `agent push` switches the cloud agent for tasks created afterwards; existing tasks keep the harness they started on (needs CLI 0.64.0 or later; older versions ignored a changed value on push). `openclaw` runs locally only and cannot be pushed to a cloud agent. |
 | `machine_kind` | string, optional | Sandbox provider selected when `agent create` claims the manifest; omit to let the platform choose. Immutable afterwards: a change is reported as drift and rejected before cloud writes. Create a new agent to use another provider. Providers: `brainbase-sandboxes`. |
 | `default_model` | string or null, optional | Agent-level model override managed by the manifest. Omit to leave the cloud value unmanaged; set an id to update; `null` to clear. An agent created without it starts on the platform default for its harness; Cursor, Factory and Qoder agents start with none. Ids: letters, digits, `.`, `_`, `-`, `:`, `/`, up to 128 characters. Model ids: `brainbase-llm-gateway`. |
+| `self_delegation_concurrency_limit` | positive integer or null, optional | Children running at once for new self-delegation trees. A positive integer sets the limit; `null` means Unlimited; omission uses the global default of 4. Orchestration and task values do not change the limit. Removing a previously pulled value resets the agent to the default. Changes do not affect already-enrolled trees. Requires self-delegation. |
+| `runtime_mode` | `fixed` or `auto`, optional | `auto` allows offered per-child harness and model selection when self-delegation is enabled for the organization and the agent has a governing self-edge; `fixed` uses the lead's effective pair for children. Omit to preserve the remote mode (absent on the server means Fixed). Pull writes it only for Auto. Separate from `default_model: auto` and from the local `harness` field. Needs CLI 0.58.0 or later. If the organization is not enabled the server returns `runtime_auto_disabled`. `brainbase agent runtime get|set` reads and sets the mode without editing the manifest. |
 | `agent` | object, required | Metadata. |
 | `agent.name` | string, required | Display name, non-empty. |
 | `agent.tagline` | string, optional | One-line description. |
@@ -146,11 +149,11 @@ A list; defaults to empty. Either `url` (remote) or `command` (stdio) must be se
 | `mcp[].is_enabled` | Whether the server is active. |
 | `mcp[].runtime_meta` | Do not edit. State the control plane records (today: a server it switched off for the length of a native Linear task). Pull writes it, push sends it back unchanged. Removing it makes a pushed `is_enabled` apply as written; adding it to an untouched server stops `is_enabled` being taken from the manifest. |
 
-Servers inherited from an orchestration are delivered only to sandboxes and never appear here; push leaves them unchanged. Declaring an OAuth-backed server configures it but does not authorize it: use `brainbase mcp connect`.
+Servers inherited from an orchestration are delivered only to sandboxes and never appear here; push leaves them unchanged. Declaring an OAuth-backed server configures it but does not authorize it: use `brainbase agent mcp connect <name>` (the earlier `brainbase mcp connect` is not a command in 0.70.5). `brainbase mcp add <registry-name>` writes a catalog server's remote URL into this block for you.
 
 ## `evals`
 
-A list of natural-language criteria a judge scores each finished turn against; defaults to empty. Declarative: edit and push. Verdicts are read with `brainbase agent eval runs`, never written here. Model-judged evals spend credits (`brainbase-evals`).
+A list of natural-language criteria a judge scores each finished turn against; defaults to empty. Declarative: edit and push. Verdicts are read with `brainbase agent evaluation run list` (the docs page still writes `agent eval runs`), never written here. Model-judged evals spend credits (`brainbase-evals`).
 
 | Field | Notes |
 | --- | --- |
@@ -200,7 +203,7 @@ Which built-in MCP servers `unpack` lays into the harness. Omit to accept defaul
 | `capabilities.github` | Reported, read-only | off | `brainbase agent connect github`. |
 | `capabilities.linear` | Reported, read-only | off | `brainbase agent connect linear`. While on, `unpack` installs the built-in Linear MCP server. |
 
-`agent pull` refreshes the reported flags; `agent push` refuses if what is on disk disagrees with the live connection (pull first). They stay in the file because `unpack` runs offline in a sandbox.
+The memory and browser switches can also be flipped on the cloud agent with `brainbase agent memory enable|disable|status` and `brainbase agent browser enable|disable|status`; run `agent pull` afterwards so the file agrees. `agent pull` refreshes the reported flags; `agent push` refuses if what is on disk disagrees with the live connection (pull first). They stay in the file because `unpack` runs offline in a sandbox.
 
 ## Reserved fields (`commands`, `hooks`, `files`)
 
@@ -210,5 +213,6 @@ These parse but are not synced: nothing in the CLI transmits them and no harness
 
 - Schedules: agent manifests do not accept schedule triggers. A scheduled single agent is an orchestration with one member and a schedule trigger (`references/orchestration-manifest.md`).
 - Surface settings: configure in the console or with `brainbase agent surface`; not read from the manifest.
+- Sandbox size: there is no manifest key for it. Set it with `brainbase agent create --size` or `brainbase agent update --size` (it applies to new sandboxes), or in the console.
 - Memory tables: created in the Memory editor or by the agent's `memory_*` tools, not declared here.
 - Secret values, cloud metadata (slug, URL, org/team, tracking), orchestration-inherited secrets and MCP servers.

@@ -1,7 +1,8 @@
 # The skill registry and skill sources
 
 Source: https://docs.brainbaselabs.com/cli/concepts/skills, https://docs.brainbaselabs.com/cli/commands/skill, https://docs.brainbaselabs.com/cli/reference/agent-manifest#skills, https://docs.brainbaselabs.com/api, https://docs.brainbaselabs.com/cli/authentication, https://docs.brainbaselabs.com/cli/reference/environment, https://docs.brainbaselabs.com/cli/reference/pat-scopes, https://docs.brainbaselabs.com/cli/reference/files, https://docs.brainbaselabs.com/docs/agent/skills, https://app.brainbaselabs.com/changelog
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 ## What a skill is
 
@@ -48,7 +49,7 @@ PAT permission scopes are `read`, `publish` and `admin` (CLI default `read,publi
 | `https://gitlab.com/...`, `git@host:...`, `git+<url>` | Generic git (there is no `git:` scheme). |
 | `brainbase://creator/slug@version` | Brainbase skill registry. |
 
-The command page's intro also says `skill add` installs "from GitHub, a generic git URL, the Brainbase registry, or a local path", and the files reference says `.brainbase.json` records a local-path origin, but neither page shows the local-path syntax for `skill add`. (The manifest's `./relative/path` form is documented; see below.)
+The command page's intro also says `skill add` installs "from GitHub, a generic git URL, the Brainbase registry, or a local path", and the files reference says `.brainbase.json` records a local-path origin, but neither page shows the local-path syntax for `skill add`, and the source list CLI 0.70.5 prints for `skill add` names GitHub, git URLs and `brainbase://` only. (The manifest's `./relative/path` form is documented; see below.)
 
 Two rules the docs call out:
 
@@ -106,7 +107,7 @@ A skill folder without one is treated as one the CLI did not install, so a templ
 | 2026-06-18 | Developer Updates (cli, agents, api, …) | A marketplace skill installed from the UI no longer surfaces twice in the CLI manifest, so `agent pull` and `agent push` work without an unusable placeholder entry. |
 | 2026-07-22 | Brainbase MCP: Manage Your Agents from Claude Code and Codex | The MCP's tools "work with skills and playbooks"; filtered search across the agent and skill registries returns matching results reliably. |
 | 2026-08-06 | Developer Updates (agents, cli, api, mcp, platform) | Skills added from the registry now install correctly into an agent's sandbox and from the console; skills install under the name declared in their own instructions; agents reliably boot with every skill they declare; fetching an agent no longer fails when a skill comes from a GitHub source. |
-| 2026-08-21 | Developer Updates (cli, security) | `token create --scope publish` mints exactly that scope; installing a skill with a version range now fails clearly. |
+| 2026-08-21 | Developer Updates (cli, security) | `token create --scope publish` mints exactly that scope (the flag is `--scopes <list>` in CLI 0.70.5); installing a skill with a version range now fails clearly. |
 | 2026-08-26 | Members' Access Is Now Scoped to Their Assigned Projects | Members see and act only on agents, workflows, playbooks, skills and connectors in the projects they were added to; owners and admins keep full access. |
 | 2026-08-28 | Pin an Agent to a Specific Version | While pinned, new tasks run that version's definition, installed skills included. |
 

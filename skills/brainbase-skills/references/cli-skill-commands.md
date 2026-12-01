@@ -1,23 +1,27 @@
 # `brainbase skill` commands, exit codes and install paths
 
 Source: https://docs.brainbaselabs.com/cli/commands/skill, https://docs.brainbaselabs.com/cli/commands, https://docs.brainbaselabs.com/cli/reference/exit-codes, https://docs.brainbaselabs.com/cli/reference/environment, https://docs.brainbaselabs.com/cli/reference/files, https://docs.brainbaselabs.com/cli/concepts/harnesses, https://docs.brainbaselabs.com/cli/authentication
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
-Contents: command summary · `skill add` · `skill list` · `skill update` · `skill remove` · `skill search` · `skill info` · `skill publish` · exit codes · prompts and non-interactive runs · `.brainbase.json` · where skills land per harness · environment variables.
+Contents: command summary · `skill add` · `skill list` · `skill update` · `skill remove` · `skill search` · `skill info` · `skill publish` · `agent skill install|list|uninstall` · exit codes · prompts and non-interactive runs · `.brainbase.json` · where skills land per harness · environment variables.
 
 ## Command summary
 
 | Command | Does |
 | --- | --- |
-| `brainbase skill add <source>` | Install a skill from GitHub, a generic git URL, the Brainbase registry or a local path. |
-| `brainbase skill list` | Show locally installed skills and the source each was fetched from. |
+| `brainbase skill add <source>` | Install a skill from GitHub, a git URL or the Brainbase registry. |
+| `brainbase skill list` | Show installed skills and where they came from, across every harness and scope the CLI installs to. |
 | `brainbase skill update <slug>` | Re-fetch a skill from its recorded source. |
 | `brainbase skill remove <slug>` | Uninstall a skill. |
 | `brainbase skill search [query]` | Search the Brainbase skill registry. |
 | `brainbase skill info <creator/slug>` | Show registry details for a skill. |
 | `brainbase skill publish [dir]` | Publish a `SKILL.md` folder to the registry. |
+| `brainbase agent skill install <skill>` | Install a registry skill (`creator/slug[@version]`) on the cloud agent. |
+| `brainbase agent skill list` | List the registry skills installed on the cloud agent. |
+| `brainbase agent skill uninstall <skill>` | Uninstall a skill (`creator/slug`) from the cloud agent. |
 
-All `skill` commands are auth-gated: they need `BRAINBASE_TOKEN`, a login session in `~/.brainbase/auth.json`, or a saved PAT in `~/.brainbase/token.json`. `brainbase help` prints the same summary.
+All `skill` commands are auth-gated: they need `BRAINBASE_TOKEN`, a login session in `~/.brainbase/auth.json`, or a saved PAT in `~/.brainbase/token.json`. `brainbase skill --help` prints the same summary. `brainbase skill …` works on the harness folder you are in; `brainbase agent skill …` changes the cloud agent.
 
 ## brainbase skill add <source>
 
@@ -41,10 +45,10 @@ brainbase skill add brainbase://acme/pdf-extract@1.2.0 --as my-skill
 | Flag | Description |
 | --- | --- |
 | `--as <slug>` | Install under a different slug. |
-| `--scope <s>` | `global` or `project`. |
-| `--harness <id>` | Target harness. |
+| `--scope <s>` | `global` (your home) or `project` (here). |
+| `--harness <id>` | Harness to install for, for example `claude-code` or `codex` (default: detected). |
 
-`--yes` / `-y` (a global flag on most commands) matters here when the install would overwrite a skill that already exists: that case is listed among the destructive commands, so it prompts in a terminal and refuses without `--yes` when there is no terminal. The harness is auto-detected from the current folder when `--harness` is omitted.
+With `--json` it prints `{"source", "slug"}`. `--yes` / `-y` (a global flag on most commands) matters here when the install would overwrite a skill that already exists: that case is listed among the destructive commands, so it prompts in a terminal and refuses without `--yes` when there is no terminal. The harness is auto-detected from the current folder when `--harness` is omitted.
 
 ## brainbase skill list
 
@@ -52,7 +56,7 @@ brainbase skill add brainbase://acme/pdf-extract@1.2.0 --as my-skill
 brainbase skill list
 ```
 
-Shows locally installed skills and the source each was fetched from, read from each skill's `.brainbase.json`. The docs show no flags and do not describe a `--json` shape for this command.
+Shows installed skills and the source each was fetched from, read from each skill's `.brainbase.json`, for every harness and scope this CLI installs to. It has no flags of its own; with `--json` it prints one entry per skill: `{"slug", "harness", "scope", "dir", "source", "has_skill_md"}`.
 
 ## brainbase skill update <slug>
 
@@ -60,7 +64,7 @@ Shows locally installed skills and the source each was fetched from, read from e
 brainbase skill update pdf-extract
 ```
 
-Re-fetches the skill from the source recorded in its `.brainbase.json`. Precondition: a skill installed under that name. When there is none it prints `No skill named <slug> found.` and exits `1`; the wording matches `skill remove`, but the exit code differs because the skill is still missing afterwards. Branch on the exit code, not the text. The docs show no flags.
+Re-fetches the skill from the source recorded in its `.brainbase.json`. Precondition: a skill installed under that name. When there is none it prints `No skill named <slug> found.` and exits `1`; the wording matches `skill remove`, but the exit code differs because the skill is still missing afterwards. Branch on the exit code, not the text. Flags: `--harness <id>` and `--scope global|project`; with `--json` it prints `{"slug", "updated"}`.
 
 ## brainbase skill remove <slug>
 
@@ -68,7 +72,7 @@ Re-fetches the skill from the source recorded in its `.brainbase.json`. Precondi
 brainbase skill remove pdf-extract
 ```
 
-Uninstalls the skill. Removing a skill that is not installed counts as nothing to do: the command prints that it found no installation and exits `0`, so a teardown script can remove unconditionally (the docs compare this to `apt`, `npm` and `kubectl`). It is a destructive command: it prompts in a terminal, and with no terminal it needs an explicit `--yes` or exits non-zero naming the flag.
+Uninstalls the skill. Removing a skill that is not installed counts as nothing to do: the command prints that it found no installation and exits `0`, so a teardown script can remove unconditionally (the docs compare this to `apt`, `npm` and `kubectl`). It is a destructive command: it asks first in a terminal (and which copy, when several harnesses have the skill), and with no terminal it needs an explicit `--yes` or exits non-zero naming the flag. Flags: `--harness <id>` and `--scope global|project`; with `--json` it prints `{"slug", "removed"}`.
 
 ## brainbase skill search [query]
 
@@ -84,7 +88,7 @@ brainbase skill search --page 2
 | `--agent <harness>` | Filter by agent harness. |
 | `--page <n>` | Results page (1-based). |
 
-The docs list no category values; use `brainbase skill search` output or the live page. (The template equivalent filters by `--target <harness>` instead of `--agent`.)
+With `--json` it prints the registry's page of results (`{"results", "total", "page", …}`). The docs list no category values; use `brainbase skill search` output or the live page. (The template equivalent filters by `--target <harness>` instead of `--agent`.)
 
 ## brainbase skill info <creator/slug>
 
@@ -92,7 +96,7 @@ The docs list no category values; use `brainbase skill search` output or the liv
 brainbase skill info acme/pdf-extract
 ```
 
-Shows registry details for a skill. Takes the registry name, not a `brainbase://` source.
+Shows registry details for a skill. Takes the registry name, not a `brainbase://` source. With `--json` it prints the registry entry and its latest version.
 
 ## brainbase skill publish [dir]
 
@@ -108,10 +112,10 @@ brainbase skill publish ./my-skill --name acme/pdf-extract --skill-version 1.2.0
 | `--name <creator/slug>` | Published name in the registry. |
 | `--skill-version <MAJOR.MINOR.PATCH>` | Version to publish. |
 | `--visibility <v>` | `public`, `unlisted`, or `private`. |
-| `--harness <id>` | Target harness. |
+| `--harness <id>` | The harness it is tagged for. |
 | `--yes`, `-y` | Skip confirmation. |
 
-`--name` and `--skill-version` are required when `--yes` is passed (non-interactive publishes). `--category` is accepted by `search` but ignored by `publish`. The commands index notes `--name` is shared with `agent init / create`, `orchestration init` and `token create / rename` (where `-n` is an alias; the alias is not documented for `skill publish`).
+`--name` and `--skill-version` are required when `--yes` is passed (non-interactive publishes). Without them the command asks for the `creator/slug` and version. `publish` has no `--category` flag (`search` does). With `--json` it prints `{"dir", "name", "version"}`. The commands index notes `--name` is shared with `agent init / create`, `orchestration init` and `token create / rename` (where `-n` is an alias; the alias is not documented for `skill publish`).
 
 On the control plane, `skill publish` calls `GET /orgs` (no scope required) before talking to the registry; the registry request itself is not listed in the control-plane reference. The exit-codes page uses it as its scripting example:
 
@@ -122,13 +126,33 @@ if ! brainbase skill publish --name acme/thing --skill-version 1.2.0 --yes; then
 fi
 ```
 
+## brainbase agent skill install | list | uninstall
+
+These act on the cloud agent's installed registry skills at once, with no manifest edit or push. Each takes `--agent`, `-a <id|name>` (default: `BB_AGENT`, then the linked folder, then `brainbase agent use`, else a picker).
+
+```bash
+brainbase agent skill install acme/crm@1.2.0
+brainbase agent skill list --json
+brainbase agent skill uninstall acme/crm --yes
+```
+
+| Command | Behaviour |
+| --- | --- |
+| `agent skill install <skill>` | `<skill>` is `creator/slug` or `creator/slug@version`. Without a version it installs the latest one published, and pins it. Installing a skill that is already there replaces its version. Fails when the registry has no such skill. |
+| `agent skill list` | Prints each installed registry skill as `creator/slug` with its version; `--json` prints `[{"skill", "version"}]`. |
+| `agent skill uninstall <skill>` | Asks first at a terminal; `--yes` skips that and is required without a terminal. A version after `@` is ignored, since an agent has one version of each skill. |
+
 ## Exit codes
 
 | Code | Meaning |
 | --- | --- |
-| `0` | The command did what you asked, or there was nothing to do. |
-| `1` | The command did not do what you asked. The reason is printed on the terminal. |
-| `130` | Interrupted with Ctrl-C while waiting (128 + SIGINT). No `skill` command is listed among the waiting commands. |
+| `0` | It worked. |
+| `1` | It could not be done: the server refused, or something else went wrong. |
+| `2` | The command was used wrongly: a missing or unknown argument or flag, invalid input, or a question that needs `--yes` (or a flag) without a terminal. |
+| `3` | Not signed in, or not allowed. |
+| `4` | What you named does not exist, or you cannot see it. |
+| `5` | Conflict: someone changed it at the same time, or it already exists. |
+| `130` | Cancelled: Ctrl-C, Esc, or no at a prompt. |
 
 Skill-specific cases the exit-codes page spells out:
 
@@ -137,18 +161,18 @@ Skill-specific cases the exit-codes page spells out:
 | `skill remove <slug>` when nothing is installed under that name | `0` (nothing to do) |
 | `skill update <slug>` when nothing is installed under that name | `1`, with `No skill named <slug> found.` |
 | `skill update` precondition in the table: "A skill installed under that name." | `1` when unmet; `skill remove` and `template remove` exit `0` here instead |
-| `skill publish` with `--yes` but no `--name` / `--skill-version` | Both flags are "required for non-interactive publishes"; the docs show no message, so expect the usual `1` |
-| A destructive `skill` verb with no terminal and no `--yes` | Non-zero, naming the flag |
+| `skill publish` with `--yes` but no `--name` / `--skill-version` | Both flags are "required for non-interactive publishes"; the docs show no message; expect a non-zero exit (`2` is the CLI's code for a missing flag) |
+| A destructive `skill` verb with no terminal and no `--yes` | Non-zero (`2`, wrong usage), naming the flag |
 | `template publish` where a skill inside does not reach the registry | `1`; the skill stays inline, the skills that shipped inline are named, the run closes on `PUBLISHED (PARTIAL)`; work that succeeded is kept |
 
-Test zero against non-zero rather than for `1` specifically. `--json` changes the shape of output, never the outcome: stdout is valid JSON or empty on failure, and `--json` never turns a failure into a success. Which `skill` commands support `--json`, and their payload shapes, are not documented on the command page.
+Test zero against non-zero rather than for `1` specifically. `--json` changes the shape of output, never the outcome: stdout is valid JSON or empty on failure, and `--json` never turns a failure into a success. With `--json`, an error goes to stderr as `{"error": …}`; the payload each `skill` command prints on success is given in its section above.
 
 ## Prompts and non-interactive runs
 
 - `--yes`, `-y` applies to "most commands": skip confirmations / auto-overwrite.
 - Destructive commands need `--yes` when there is no terminal (a pipe, a CI job, an agent-driven shell). The list includes `skill remove`, and `skill add` when it would overwrite a skill that already exists. In a real terminal you still get the prompt.
-- `BRAINBASE_NON_INTERACTIVE=1` (or any non-empty `CI`) forces non-interactive mode even inside a terminal: ordinary prompts auto-resolve to their defaults; destructive commands refuse and name `--yes`.
-- Declining an interactive confirmation exits `0`: nothing happened because you said so.
+- `BRAINBASE_NON_INTERACTIVE=1` (or any non-empty `CI`) means the CLI never prompts, even inside a terminal: questions need `--yes`, and pickers become errors that name the flag to pass.
+- Answering no at a prompt exits `130` (cancelled).
 
 ## Per-skill `.brainbase.json`
 
@@ -191,9 +215,9 @@ The newer harnesses, project scope first and global scope second; each global ro
 | `qoder` | `.qoder/skills/<slug>/` · `~/.qoder/skills/<slug>/` | Block in `AGENTS.md` · `~/.qoder/AGENTS.md` | `QODER_HOME` |
 | `pi` | `.pi/skills/<slug>/` · `~/.pi/agent/skills/<slug>/` | Block in `AGENTS.md` · `~/.pi/agent/AGENTS.md` | `PI_CODING_AGENT_DIR` |
 
-Codex's global root is `CODEX_HOME` (default `~/.codex`). The docs give no global-scope skill path for `claude-code` or `kafka`. `--scope <global|project>` applies to `onboard`, `sync`, `skill`, `agent pull` and `agent unpack`.
+Codex's global root is `CODEX_HOME` (default `~/.codex`). The docs give no global-scope skill path for `claude-code` or `kafka`. `--scope <global|project>` applies to `template onboard`, `sync`, `skill add|update|remove`, `agent pull` and `agent unpack`.
 
-The manifest's `harness` field takes the same ids (`claude-code`, `codex`, `kafka`, `qwen-code`, `opencode`, `openclaw`, `cursor`, `factory`, `qoder`, `pi`); `agent pull` rewrites it to match the cloud agent, and ignores `--harness`.
+The manifest's `harness` field takes the same ids (`claude-code`, `codex`, `kafka`, `qwen-code`, `opencode`, `openclaw`, `cursor`, `factory`, `qoder`, `pi`); `agent pull` rewrites it to match the cloud agent, and has no `--harness` flag.
 
 ## Environment variables that matter here
 
@@ -202,7 +226,7 @@ The manifest's `harness` field takes the same ids (`claude-code`, `codex`, `kafk
 | `BRAINBASE_TOKEN` | A long-lived PAT (`bbpat_…`); overrides the saved session and token file. |
 | `BRAINBASE_REGISTRY_URL` | Override the registry API host independently (default resolution ends at `https://api.v1.brainbaselabs.com`). |
 | `BRAINBASE_API_URL` | Legacy host; fallback override for registry and model-proxy traffic. |
-| `BRAINBASE_NON_INTERACTIVE` / `CI` | Force non-interactive mode; destructive commands then refuse without `--yes`. |
+| `BRAINBASE_NON_INTERACTIVE` / `CI` | Never prompt; questions then need `--yes`. |
 | `BRAINBASE_HOME` | Relocate `~/.brainbase` (auth, token, template index). |
 | `CODEX_HOME`, `QWEN_HOME`, `OPENCODE_HOME`, `OPENCLAW_HOME`, `CURSOR_HOME`, `FACTORY_HOME`, `QODER_HOME`, `PI_CODING_AGENT_DIR` | Move a harness's global root, and with it the global-scope skill path. |
 | `BRAINBASE_DEBUG` | Print full stack traces on error. |

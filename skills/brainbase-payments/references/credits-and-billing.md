@@ -2,7 +2,8 @@
 
 Source: https://brainbaselabs.com/pricing (plans), https://docs.brainbaselabs.com/docs/agent/sandboxes (credit value, out of credits), https://docs.brainbaselabs.com/docs/aws-marketplace and /docs/aws-marketplace/operations (Marketplace billing), https://docs.brainbaselabs.com/cli/commands/task (billing failure output), https://docs.brainbaselabs.com/cli/reference/orchestration-manifest and /api/orchestrations/create-orchestration (`credit_limit`)
 Source: https://app.brainbaselabs.com/changelog entries 2026-05-29, 2026-06-18, 2026-07-01, 2026-07-03 (two), 2026-07-08, 2026-07-10, 2026-07-18, 2026-07-24, 2026-08-14, 2026-08-25, 2026-09-04 (two), 2026-09-18, 2026-09-25, 2026-10-02, 2026-10-29, 2026-10-30
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 ## Contents
 
@@ -111,7 +112,7 @@ What happens when the balance or a limit is hit:
 | Never-started tasks | Tasks refused before setup are closed with a note and can be deleted, instead of showing as running forever | changelog 2026-10-29 |
 | Many tasks at once | Starting many tasks at once (for example from an orchestration) no longer fails some with a billing-unavailable error | changelog 2026-10-29 |
 | Eval judges | With no credits left or a spending limit reached, the judge call is rejected and the evaluation is recorded as errored with no verdict | docs, evaluations |
-| Benchmark runs | A run that hits a credit or plan limit pauses instead of scoring the blocked case as a failure; the run page shows the reason and a **Resume** button, or `POST /v2/agents/{agent_id}/benchmarks/runs/{run_id}/resume` | docs, benchmarks; changelog 2026-09-11 |
+| Benchmark runs | A run that hits a credit or plan limit pauses instead of scoring the blocked case as a failure; the run page shows the reason and a **Resume** button, or `brainbase benchmark run resume <run>`, or `POST /v2/agents/{agent_id}/benchmarks/runs/{run_id}/resume` | docs, benchmarks; changelog 2026-09-11 |
 | Schedule triggers | A recurring schedule trigger that cannot afford its next run pauses itself and says why, instead of retrying forever | changelog 2026-09-04 |
 | Limit dialogs | The Upgrade plan action in the credits, workflows and playbooks limit dialogs opens the in-app Billing page (buy credits, top up or upgrade) instead of the external payment portal | changelog 2026-07-10 |
 | Bring Your Own Bedrock | Model calls bill to AWS, but sandbox time still uses credits and a team with no credits is still blocked | docs, bring-your-own-bedrock |
@@ -120,7 +121,7 @@ What happens when the balance or a limit is hit:
 Spend limits:
 
 - **Project limits** (Usage page): formerly "Team budgets". Set a project's spend limit with a slider up to the org limit; the value is comma-formatted as you drag. A marker on the usage chart shows current-period spend against the limit, with a tooltip (changelog, 2026-08-25). The sources do not say which roles may change it.
-- **Orchestration `credit_limit`**: `orchestration.credit_limit` (number, optional, "Optional orchestration credit limit") in `brainbase.orchestration.yaml`; `credit_limit` (number, optional) on `POST /v2/orchestrations` and in the orchestration object. Enforcement details are not documented.
+- **Orchestration `credit_limit`**: `orchestration.credit_limit` (number, optional, "Optional orchestration credit limit") in `brainbase-orchestration.yaml`; `credit_limit` (number, optional) on `POST /v2/orchestrations` and in the orchestration object. CLI: `brainbase orchestration update --credit-limit <n>` sets it and `brainbase orchestration get` shows it. Enforcement details are not documented.
 - **Subagent pre-checks**: team credit-limit checks before a Claude Code or Codex subagent starts were announced as following separately (changelog, 2026-06-11); no later entry confirms them.
 
 ## Usage and Billing pages

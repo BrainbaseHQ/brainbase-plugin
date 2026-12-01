@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: sandbox-machines-through-mcp
+expected_outcome: |
+  Sets machine_kind on agents_create and says it cannot change later, lists machines with machines_list, and removes idle ones with machines_remove after the user confirms, sending confirm_machine_id.

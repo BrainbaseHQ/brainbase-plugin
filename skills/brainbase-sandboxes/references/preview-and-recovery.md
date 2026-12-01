@@ -1,7 +1,8 @@
 # Preview URLs, sleep and resume, recovery, and AWS MicroVM capacity
 
 Source: https://docs.brainbaselabs.com/api/usecases/live-preview · https://docs.brainbaselabs.com/api/machines/machine-preview · https://docs.brainbaselabs.com/api/machines/machine-preview-probe · https://docs.brainbaselabs.com/docs/monitoring/tasks · https://docs.brainbaselabs.com/docs/agent/entrypoint · https://docs.brainbaselabs.com/docs/orchestrations/building-an-orchestration · https://docs.brainbaselabs.com/docs/interfaces · https://docs.brainbaselabs.com/cli/commands/interface · https://docs.brainbaselabs.com/docs/aws-marketplace/quotas · https://docs.brainbaselabs.com/docs/aws-marketplace/operations · https://docs.brainbaselabs.com/docs/aws-marketplace · https://docs.brainbaselabs.com/api/messages/submit-task-input · changelog 2026-09-18, 2026-09-28, 2026-10-22
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 ## Contents
 
@@ -51,7 +52,7 @@ Interfaces (agent-built dashboards, see `brainbase-interfaces`) are served from 
 ## 4. Sleep and resume
 
 - Billing stops while a sandbox is stopped or asleep; only active time is metered (`providers-and-pricing.md`).
-- Cloudflare sleeps when idle and resumes with its workspace intact. Daytona workspaces also sleep (`brainbase machine ls` shows `sleeping`), and scheduled continuations survive workspace sleep.
+- Cloudflare sleeps when idle and resumes with its workspace intact. Daytona workspaces also sleep (`brainbase machine list` shows `sleeping`), and scheduled continuations survive workspace sleep.
 - What wakes a machine: a new message or follow-up on its task, a file sent to it (Cloudflare), the preview probe, opening a preview link, a non-branded preview mint, `brainbase interface preview`.
 - Task start order: when a sandbox was paused, Brainbase wakes it before the entrypoint runs (sandbox access, then setup, then the runtime). Temporary sandbox transitions are retried during wake-up, so a short delay is normal. If the sandbox cannot be started, the task fails during startup. Changelog 2026-09-18: runs are less likely to fail right at start while waking a paused sandbox.
 - Modal does not resume: sandboxes live 24 hours at most and a task does not resume afterwards.

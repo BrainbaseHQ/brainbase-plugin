@@ -1,7 +1,8 @@
 # GitHub surface
 
 Source: https://docs.brainbaselabs.com/docs/agent/github, /docs/agent/surfaces, /cli/concepts/connecting (GitHub), /cli/commands/agent (connect, surface, GitHub and Linear setup), /cli/reference/environment (`BRAINBASE_GITHUB_MCP_URL`), /docs/orchestrations/tools (`brainbase_github` built-in), /docs/aws-marketplace/operations; changelog 2026-07-18, 2026-08-28, 2026-09-11
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 Contents: how the connection works · connect in the console · connect from the CLI · triggers · code reviews · chat on PRs and issues · working with the code · hiding other bots' comments · tools · disconnecting · best practices
 
@@ -43,9 +44,9 @@ brainbase agent surface github configure --auto-review false --allow-push true
 ```
 
 - `--app-name` names the App to create and `--github-org` installs it on an organization rather than your account; both apply only when the agent has no App yet. Once it has one, the link goes straight to that App's install page, and an already-connected agent is reported as is with nothing started.
-- `connect` prints a setup link and a resume command, opens the link, and waits (`--timeout <seconds>` default `600`, `--no-open`, `--no-wait`). Under `--json` it prints `{ agent_id, surface, connected: false, pending: true, installation_id, url, next_command }` and exits. A timed-out wait exits 1, Ctrl-C 130; a revoked, disconnected or failed installation ends the wait with exit 1.
+- `agent connect github` prints a setup link and a resume command, opens the link, and waits (`--timeout <seconds>` default `600`, `--no-open`, `--no-wait`). Under `--json` it prints `{ agent_id, surface, connected: false, pending: true, installation_id, url, next_command }` and exits. A timed-out wait exits 1, Ctrl-C 130; a revoked, disconnected or failed installation ends the wait with exit 1.
 - `configure` flags, each `true` or `false`: `--auto-review`, `--mention-chat`, `--review-on-push`, `--blind-to-other-bots`, `--require-posted-review`, `--allow-push`. `PATCH /v2/cli/agents/{agent_id}/surfaces/github` needs the `installation_id` it applies to.
-- While GitHub is connected, `agent pull` installs the built-in GitHub connector MCP (override `BRAINBASE_GITHUB_MCP_URL`, default `https://brainbase-github-mcp.onrender.com`) and `capabilities.github` reads `true`. The synthesized `brainbase_github` built-in does not appear in `brainbase mcp list`; an agent's own enabled server of that name overrides it.
+- While GitHub is connected, `agent pull` installs the built-in GitHub connector MCP (override `BRAINBASE_GITHUB_MCP_URL`, default `https://brainbase-github-mcp.onrender.com`) and `capabilities.github` reads `true`. The synthesized `brainbase_github` built-in does not appear in `brainbase agent mcp list`; an agent's own enabled server of that name overrides it.
 
 ## Triggers
 
@@ -110,7 +111,7 @@ Connecting GitHub equips the agent with the `brainbase_github` tool server autom
 
 ## Disconnecting
 
-Switching the GitHub card off (or **Disconnect**; CLI `brainbase agent disconnect github --yes`, `--yes` required every time, `DELETE /v2/cli/agents/{agent_id}/surfaces/github`) deactivates the connection: webhooks are ignored and the GitHub tools are detached. The App stays on GitHub; uninstall it from your GitHub settings to remove repository access entirely, which also deactivates the Brainbase side automatically. Reinstalling the same App reconnects it. Run `brainbase agent pull` afterwards to drop the built-in MCP server. A version pin never freezes the GitHub connection. On an AWS Marketplace appliance the GitHub connector uses Brainbase-operated endpoints while in use.
+Switching the GitHub card off (or **Disconnect**; CLI `brainbase agent disconnect github --yes`, which asks first at a terminal and needs `--yes` without one, `DELETE /v2/cli/agents/{agent_id}/surfaces/github`) deactivates the connection: webhooks are ignored and the GitHub tools are detached. The App stays on GitHub; uninstall it from your GitHub settings to remove repository access entirely, which also deactivates the Brainbase side automatically. Reinstalling the same App reconnects it. Run `brainbase agent pull` afterwards to drop the built-in MCP server. A version pin never freezes the GitHub connection. On an AWS Marketplace appliance the GitHub connector uses Brainbase-operated endpoints while in use.
 
 ## Best practices (from the docs)
 

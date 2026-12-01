@@ -1,5 +1,6 @@
 Source: https://docs.brainbaselabs.com/cli/concepts/harnesses; https://docs.brainbaselabs.com/cli/concepts/syncing; https://docs.brainbaselabs.com/cli/reference/environment (built-in MCP servers, global roots); https://docs.brainbaselabs.com/cli/concepts/connecting (which built-ins install)
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5 (`sync`, `agent unpack`, `agent pull`, and `agent version restore` names and flags)
+Snapshot: 2026-12-01
 
 # Harnesses, where components land, syncing and tracking
 
@@ -78,8 +79,10 @@ brainbase sync --harness claude-code
 brainbase sync --scope project
 ```
 
-`agent versions restore` rolls the agent back in the cloud and leaves the folder alone; run `agent pull` before editing or pushing again.
+`agent version restore` (the docs page still writes `agent versions restore`) rolls the agent back in the cloud and leaves the folder alone; run `agent pull` before editing or pushing again.
+
+`agent pull --acp` and `agent unpack --acp` write no native MCP config: the harness gets MCP servers through ACP.
 
 ## Tracking
 
-Tracking routes a harness's LLM traffic through Brainbase so sessions are searchable and attributed to the agent. Opt-in: `agent create --track`, or at `link` time (on by default; `--no-tracking` skips; also `agent pull --link --no-tracking`). Only `claude-code` and `codex` can be tracked; for every other harness no traffic is rerouted even with tracking on. The proxy host comes from `BRAINBASE_PROXY_URL`, then `BRAINBASE_API_URL`, the login server, then `https://api.v1.brainbaselabs.com`. The tracking config is cached in `.brainbase/state.json`. The model proxy itself and harness tracking on the platform side: `brainbase-llm-gateway`.
+Tracking routes a harness's LLM traffic through Brainbase so sessions are searchable and attributed to the agent. Opt-in: `agent create --track` when claiming a folder (`--no-tracking` declines without asking), or at `link` time (on by default; `--no-tracking` skips; also `agent pull --link --no-tracking`). Only `claude-code` and `codex` can be tracked; for every other harness no traffic is rerouted even with tracking on. The proxy host comes from `BRAINBASE_PROXY_URL`, then `BRAINBASE_API_URL`, the login server, then `https://api.v1.brainbaselabs.com`. The tracking config is cached in `.brainbase/state.json`. The model proxy itself and harness tracking on the platform side: `brainbase-llm-gateway`.

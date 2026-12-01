@@ -1,7 +1,8 @@
 # Endpoint enforcement table
 
 Source: docs.brainbaselabs.com/cli/reference/pat-scopes (What is actually enforced, Resource scope), /cli/reference/control-plane-api (every table), /docs/monitoring/evaluations (API write credentials), /docs/monitoring/tasks (Execution setting credentials), /docs/orchestrations/secrets (Key names and access), /api/orchestrations/update-orchestration-secrets, /api/agents/get-agent-inherited-secrets, /api/agents/get-agent-inherited-mcp-servers, /docs/agent/file-system (Protected hosted tasks).
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 ## Contents
 
@@ -20,35 +21,35 @@ Snapshot: 2026-11-03
 
 | Endpoint | Used by | Scope | Resource-scope note |
 |---|---|---|---|
-| `GET /orgs` | `team list`, `agent create`, `agent list`, `orchestration create|list|add-agent`, `template publish`, `skill publish` | none | returns caller's `role` per org |
-| `GET /orgs/{org_id}/teams` | `team list`, `agent create|list`, `orchestration create|list|add-agent` | none | |
+| `GET /orgs` | `team list`, `agent create`, `agent list`, `orchestration create|list`, `orchestration agent add`, `template publish`, `skill publish` | none | returns caller's `role` per org |
+| `GET /orgs/{org_id}/teams` | `team list`, `agent create|list`, `orchestration create|list`, `orchestration agent add` | none | |
 | `POST /orgs/{org_id}/teams` | `agent create` ("+ Create a new team") | publish | |
 | `GET /orgs/{org_id}/teams/{team_id}/agents` | `agent list` | none | refuses resource-scoped credentials: `credential_scope_denied` |
-| `GET /orgs/{org_id}/members` | `member ls`, `interface create|access` email lookups | none | refuses resource-scoped credentials: `credential_scope_denied` |
+| `GET /orgs/{org_id}/members` | `member list`, `interface create|access` email lookups | none | refuses resource-scoped credentials: `credential_scope_denied` |
 | `POST /agents` | `agent create` | publish | |
 | `GET /agents/{agent_id}` | `link`, `sync`, `status`, `agent pull|push|status|connect` | none | |
 | `PUT /agents/{agent_id}` | `agent push` (`name`, `tagline`, `entrypoint`, `default_model`, `memory_enabled`, `browser_enabled`; `machine_kind` only as a no-op) | publish | |
 | `GET /agents/{agent_id}/manifest` | `agent pull|push|status`, `sync` | none | |
-| `PUT /agents/{agent_id}/manifest` | `agent push`, `agent create` (whole-manifest replace; `base_revision`, `reconcile_playbooks`, `reconcile_evals`) | publish | |
+| `PUT /agents/{agent_id}/manifest` | `agent push`, `agent create` (the endpoint is a whole-manifest replace; `base_revision`, `reconcile_playbooks`, `reconcile_evals`) | publish | `agent push` uploads what changed since the last pull and removes a skill or MCP server only when it is deleted from the manifest |
 | `GET /agents/{agent_id}/revision` | `status` | none | covers secret key names, not values; not integrations |
 | `GET /agents/{agent_id}/secrets` | `agent pull|push|status` (plaintext values) | none | |
-| `PUT /agents/{agent_id}/secrets` | `agent push` (whole-map replace) | publish | "the only place in the CLI surface where a read and its matching write differ that sharply in consequence" |
+| `PUT /agents/{agent_id}/secrets` | `agent push` (the endpoint is a whole-map replace; `agent push` keeps cloud secrets the folder never pulled, and a secret is removed only with `agent secret unset`) | publish | "the only place in the CLI surface where a read and its matching write differ that sharply in consequence" |
 | `POST /agents/{agent_id}/keys` | `link`, `agent create` | publish | |
 | `GET /agents/{agent_id}/keys` | not called by the CLI today | none | |
 | `DELETE /keys/{key_id}` | `link`, `unlink` | publish | |
-| `GET /agents/{agent_id}/connections` | `agent connections`, `agent connect` | none | |
+| `GET /agents/{agent_id}/connections` | `agent connection list`, `agent connect` | none | |
 | `PUT /agents/{agent_id}/connections/slack` | `agent connect slack` (`bot_token`, `signing_secret`, optional `app_id`, `app_name`) | publish | |
 | `DELETE /agents/{agent_id}/connections/slack` | `agent disconnect slack` | publish | |
 | `PUT /agents/{agent_id}/connections/meeting` | `agent connect meeting` (`bot_name`, optional `bot_image_url`) | publish | |
 | `DELETE /agents/{agent_id}/connections/meeting` | `agent disconnect meeting` | publish | |
-| `GET /agents/{agent_id}/mcp-servers` | `mcp list`, `mcp connect` (tokens never returned) | none | |
-| `POST /agents/{agent_id}/mcp-connect-links` | `mcp connect` (single-use, ten-minute link bound to the caller) | publish | |
-| `GET /mcp-connect-links/{link_id}` | `mcp connect` while waiting | none | |
+| `GET /agents/{agent_id}/mcp-servers` | `agent mcp list`, `agent mcp connect` (tokens never returned) | none | |
+| `POST /agents/{agent_id}/mcp-connect-links` | `agent mcp connect` (single-use, ten-minute link bound to the caller) | publish | |
+| `GET /mcp-connect-links/{link_id}` | `agent mcp connect` while waiting | none | |
 | `GET /agents/{agent_id}/surfaces/{surface}` | `agent surface <surface> status`, waits and checks | **read** | user-wide or agent-bound; thread-bound refused |
 | `PATCH /agents/{agent_id}/surfaces/{surface}` | `agent surface <surface> configure`, `agent connect chat`, `meeting image clear` | publish | same |
-| `DELETE /agents/{agent_id}/surfaces/{surface}` | `agent surface <surface> disconnect` (chat, Slack, meeting, GitHub) | publish | same |
-| `PUT /agents/{agent_id}/surfaces/slack` | `agent surface slack connect` | publish | same |
-| `PUT /agents/{agent_id}/surfaces/meeting` | `agent surface meeting connect` | publish | same |
+| `DELETE /agents/{agent_id}/surfaces/{surface}` | `agent disconnect <surface>` through the surface route (chat, Slack, meeting, GitHub) | publish | same |
+| `PUT /agents/{agent_id}/surfaces/slack` | Connecting Slack through the surface route (`agent connect slack`) | publish | same |
+| `PUT /agents/{agent_id}/surfaces/meeting` | Connecting meetings through the surface route (`agent connect meeting`) | publish | same |
 | `POST /agents/{agent_id}/surfaces/meeting/image` | `agent surface meeting image upload` | publish | same |
 | `GET /agents/{agent_id}/surfaces/meeting/calendar` | `agent surface meeting calendar status` | **read** | same |
 | `POST /agents/{agent_id}/surfaces/meeting/calendar` | `agent surface meeting calendar create` | publish | same |
@@ -56,8 +57,8 @@ Snapshot: 2026-11-03
 | `GET /agents/{agent_id}/surfaces/phone/whitelist` | `agent surface phone whitelist list` | **read** | same |
 | `POST /agents/{agent_id}/surfaces/phone/whitelist` | `agent surface phone whitelist add` | publish | same |
 | `DELETE /agents/{agent_id}/surfaces/phone/whitelist/{entry_id}` | `agent surface phone whitelist remove` | publish | same |
-| `GET /agents/{agent_id}/evals` | `agent eval list` (`include_archived`) | none | |
-| `GET /agents/{agent_id}/eval-runs` | `agent eval runs` (`task_id`, `limit` default 50, max 200) | none | |
+| `GET /agents/{agent_id}/evals` | `agent evaluation list` (`--archived`; `include_archived`) | none | |
+| `GET /agents/{agent_id}/eval-runs` | `agent evaluation run list` (`--task-id`, `--limit`; `task_id`, `limit` default 50, max 200) | none | |
 | `GET /orgs/{org_id}/teams/{team_id}/orchestrations` | `orchestration list` | none | resource-scoped credentials refused |
 | `POST /orchestrations` | `orchestration create` | publish | refused |
 | `GET /orchestrations/{orch_id}` | `orchestration status|pull` | none | refused |

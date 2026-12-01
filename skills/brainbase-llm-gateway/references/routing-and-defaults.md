@@ -1,7 +1,8 @@
 # Routing and defaults: how a model is chosen, set and switched
 
 Source: https://docs.brainbaselabs.com/docs/models (Default model, Auto), https://docs.brainbaselabs.com/api (agent spec), https://docs.brainbaselabs.com/api/threads/create-thread, /api/agents/create-agent, /api/agents/update-agent, /api/tasks/create-task, /api/tasks/update-task, https://docs.brainbaselabs.com/cli/commands/agent (create, pull, push, status, Runtime configuration, versions), /cli/commands/task (create, get, update), /cli/reference/agent-manifest (`default_model`), /cli/concepts/agents, /cli/reference/environment (Host resolution), /cli/reference/control-plane-api, https://docs.brainbaselabs.com/docs/monitoring/tasks (Execution setting credentials), /docs/monitoring/benchmarks, changelog 2026-10-27, 2026-10-30, 2026-07-09, 2026-08-03.
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 ## Contents
 
@@ -73,6 +74,7 @@ agent:
 - `brainbase agent push`: sends a `default_model` edit; `default_model: null` clears the override; `--force` keeps the local side of a two-sided model conflict. Push stops if the active control plane does not expose an authored runtime field.
 - `brainbase agent pull`: materializes the cloud's non-null `default_model`; an authored `null` stays explicit when the cloud model is unset; older control planes that omit the field do not erase authored values; refuses to overwrite a locally edited runtime config without `--force`.
 - `brainbase agent status`: distinguishes local or cloud `default_model` drift and a two-sided model conflict, plus blocked and unsupported states; `--json` for pipelines.
+- `brainbase agent update --model <id>`: changes the default model directly, without a manifest; `--model default` clears it. `brainbase model list` prints each model ID with its provider and marks the defaults.
 - `brainbase agent list`: each entry shows harness, sandbox provider and `default_model` where set (example line: `claude-code · daytona · claude-sonnet-5`).
 - Control plane: declarative `machine_kind` / `default_model` writes require the MAS `/v2/cli` control plane (`BRAINBASE_CONTROL_PLANE_URL`, default `https://api.brainbaselabs.com/v2/cli`). With only legacy `BRAINBASE_API_URL` set, the CLI routes to `<value>/api/cli` and refuses these writes before sending. The CLI control-plane `PUT /agents/{agent_id}` body accepts `default_model` among `name`, `tagline`, `entrypoint`, `memory_enabled`, `browser_enabled`.
 
@@ -145,6 +147,6 @@ In chat, changing the model mid-conversation saves the choice on the conversatio
 
 ## 9. Version pins and benchmarks
 
-- A pin (`brainbase agent versions pin <version>`, `POST /v2/agents/{agent_id}/pin`-style endpoints in the agents API) freezes the version's instructions, entrypoint, installed skills, tools, playbooks, harness and default model; secrets, credentials, machine settings, permission rules, connections and skill contents stay current. Tasks already running keep the version they started with. `brainbase task create --version <v>` freezes the same set for one task and overrides a pin.
+- A pin (`brainbase agent version pin <version>`, `POST /v2/agents/{agent_id}/pin`-style endpoints in the agents API) freezes the version's instructions, entrypoint, installed skills, tools, playbooks, harness and default model; secrets, credentials, machine settings, permission rules, connections and skill contents stay current. Tasks already running keep the version they started with. `brainbase task create --version <v>` freezes the same set for one task and overrides a pin.
 - After `agent push` to a pinned agent, new tasks keep the pinned model until you move or remove the pin.
 - Benchmarks (beta): each variant's model and each model judge's model must be an available model ID; a mistyped one stops the review. Agents on Cursor, Factory or Qoder cannot be benchmarked because the run could not record which model each case ran on. Evals: `judge_model` defaults to `claude-sonnet-4-6` and must be a model the configured proxy accepts on `/v1/chat/completions`; details in `brainbase-evals` and `brainbase-benchmarks`.

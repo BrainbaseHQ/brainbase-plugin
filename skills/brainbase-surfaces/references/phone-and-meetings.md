@@ -1,7 +1,8 @@
 # Phone and meetings surfaces
 
 Source: https://docs.brainbaselabs.com/docs/agent/surfaces (available surfaces, Meeting behavior), /cli/concepts/connecting (Meetings, Phone, provider setup), /cli/commands/agent (connect, surface, destructive actions and provider operations), /cli/reference/control-plane-api (Surfaces), /cli/reference/pat-scopes, /cli/reference/environment (`BRAINBASE_MEETING_MCP_URL`), /docs/agent-lifecycle/deploying, /docs/orchestrations/tools (`brainbase_meeting`); changelog 2026-06-03, 2026-06-12, 2026-07-03, 2026-07-07, 2026-07-10, 2026-07-17, 2026-09-11, 2026-10-09
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 Contents: phone (what it does, numbers, whitelist, greeting, status, release, errors) · meetings (connect, identity, settings, calendar auto-join, instructions, MCP, billing, disconnect)
 
@@ -9,7 +10,7 @@ Contents: phone (what it does, numbers, whitelist, greeting, status, release, er
 
 ### What the phone surface does
 
-The agent receives inbound calls from approved callers. Connecting phone buys a phone number for the agent, which starts recurring charges. The docs do not give the number's price, describe outbound calling, or list phone models beyond noting that GPT-4o and GPT-4o Mini were removed from the phone integration's model picker (changelog 2026-09-11); check the live Surfaces page and pricing. Phone has no manifest capability flag and no built-in MCP server; `brainbase agent connections` still reports it (with the number as its detail).
+The agent receives inbound calls from approved callers. Connecting phone buys a phone number for the agent, which starts recurring charges. The docs do not give the number's price, describe outbound calling, or list phone models beyond noting that GPT-4o and GPT-4o Mini were removed from the phone integration's model picker (changelog 2026-09-11); check the live Surfaces page and pricing. Phone has no manifest capability flag and no built-in MCP server; `brainbase agent connection list` still reports it (with the number as its detail).
 
 ### Searching and buying a number
 
@@ -59,12 +60,12 @@ brainbase agent connect meeting --bot-name "Notetaker"
 brainbase agent connect meeting --bot-name "Notetaker" --bot-image-url https://…
 ```
 
-Without `--bot-name` the CLI prompts at a terminal and exits non-zero naming the flag without one. Idempotent: re-running rotates the stored values. Control plane: `PUT /v2/cli/agents/{agent_id}/connections/meeting` (`bot_name`, optional `bot_image_url`; `publish`) or `PUT .../surfaces/meeting` for `agent surface meeting connect`. Accepts a PAT. The saved name and avatar carry through to the meeting attendee (changelog 2026-06-12).
+Without `--bot-name` the CLI prompts at a terminal and exits non-zero naming the flag without one. Idempotent: re-running rotates the stored values. Control plane: `PUT /v2/cli/agents/{agent_id}/connections/meeting` (`bot_name`, optional `bot_image_url`; `publish`) or the surface route `PUT .../surfaces/meeting`. Accepts a PAT. The saved name and avatar carry through to the meeting attendee (changelog 2026-06-12).
 
 ### Identity and settings
 
 ```bash
-brainbase agent surface meeting                       # status
+brainbase agent surface meeting status
 brainbase agent surface meeting configure --bot-name <name> --bot-image-url <url> --vision true|false --agent-delegation true|false
 brainbase agent surface meeting image upload avatar.png   # PNG, JPEG, GIF or WebP, at most 2 MiB
 brainbase agent surface meeting image clear
@@ -92,7 +93,7 @@ If the agent should prepare before a meeting or perform follow-up afterward, put
 
 ### Built-in meeting MCP
 
-While a meeting install exists, `agent pull`, `unpack`, `sync` and first install write the built-in meeting connector MCP (override `BRAINBASE_MEETING_MCP_URL`, default `https://meeting.mcp.brainbaselabs.com`), and the manifest's `capabilities.meeting` reads `true`. The synthesized `brainbase_meeting` built-in does not appear in `brainbase mcp list`; an agent's own enabled server of that name overrides it. The Meeting MCP accepts Brainbase personal access tokens and live API keys with an explicit profile selection, alongside OAuth (changelog 2026-07-17).
+While a meeting install exists, `agent pull`, `unpack`, `sync` and first install write the built-in meeting connector MCP (override `BRAINBASE_MEETING_MCP_URL`, default `https://meeting.mcp.brainbaselabs.com`), and the manifest's `capabilities.meeting` reads `true`. The synthesized `brainbase_meeting` built-in does not appear in `brainbase agent mcp list`; an agent's own enabled server of that name overrides it. The Meeting MCP accepts Brainbase personal access tokens and live API keys with an explicit profile selection, alongside OAuth (changelog 2026-07-17).
 
 ### Billing
 

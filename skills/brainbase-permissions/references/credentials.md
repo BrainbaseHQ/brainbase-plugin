@@ -1,7 +1,8 @@
 # Credentials: sessions, PATs, API keys, task keys, grants
 
 Source: docs.brainbaselabs.com/cli/authentication, /cli/commands/auth, /cli/commands/token, /cli/reference/pat-scopes, /cli/reference/environment, /cli/reference/files, /cli/reference/control-plane-api (Authentication, Agent keys, Errors), /api/authentication, /docs/mcp, /docs/agent/integrations-from-code, /docs/agent/tools (Standalone SDK connection errors), /docs/agent/secrets (reserved names), /api/agents/get-agent-inherited-mcp-servers; changelog 2026-07-17, 2026-07-22, 2026-08-21, 2026-08-28, 2026-10-24.
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 ## Contents
 
@@ -29,7 +30,7 @@ Snapshot: 2026-11-03
 | API key | Bearer token, `$BRAINBASE_API_KEY` | Console ("Create a key from your Brainbase settings") | Docs say only "subject to your normal Brainbase access" | Public `/v2` API |
 | Agent task key | `bb_live_…`, `BB_TASK_KEY` in sandbox | `brainbase link`, `agent create` (`POST /v2/cli/agents/{agent_id}/keys`) | Refused on every scoped `/v2/cli` route | Sandbox call-backs to Brainbase |
 | Brainbase MCP OAuth | OAuth JWT, scope `mcp:all` | OAuth consent in the MCP client | "Remains bounded by your normal Brainbase access" | The Brainbase MCP at `https://api.brainbaselabs.com/mcp` |
-| Integration renewal handle | `bbir_` + 64 hex | `brainbase integrations context create` or `POST /v2/integration-contexts` | n/a | Only `POST /v2/integration-grants/renew` |
+| Integration renewal handle | `bbir_` + 64 hex | `brainbase agent app context create` or `POST /v2/integration-contexts` | n/a | Only `POST /v2/integration-grants/renew` |
 | Integration access grant | `bbig_…`, about 15 minutes | `POST /v2/integration-grants/renew` | Allow/Ask/Deny rules of the agent | The `brainbase-apps` MCP server |
 | Provider credentials | Slack `xoxb-…` bot token and signing secret; Linear client secret and webhook signing secret | You, in Slack/Linear | n/a | Stored by Brainbase; read by `agent connect` from env or stdin |
 | Short-lived scoped credentials | GitHub push credentials; task-scoped image-generation access | Brainbase, into the sandbox | n/a | The connected repository; Brainbase image models (changelog 2026-08-28, 2026-08-21) |
@@ -43,7 +44,6 @@ Snapshot: 2026-11-03
 ```bash
 brainbase token create --name ci                       # scopes: read, publish (default)
 brainbase token create --name ci-readonly --scopes read
-brainbase token create --scope publish                 # --scope is an alias of --scopes
 brainbase token list                                   # scopes per token; session or user-level PAT
 brainbase token rename <token-id> --name ci-deploy
 brainbase token revoke <token-id> --yes
@@ -52,13 +52,13 @@ brainbase token clear                                  # forget ~/.brainbase/tok
 
 | Command | Flags | Notes |
 |---|---|---|
-| `token create` | `--name <label>` (`-n`), `--scopes <list>` (`--scope`) | Prints the key once; saves it to `~/.brainbase/token.json` with the minting account id. If the signed-in account changes mid-creation the token is shown but not saved. Allowed scopes `read`, `publish`, `admin`; anything else is rejected locally and by the server. |
+| `token create` | `--name <label>` (`-n`), `--scopes <list>` (comma-separated `read`, `publish`, `admin`; default `read,publish`) | Prints the key once; saves it to `~/.brainbase/token.json` with the minting account id. If the signed-in account changes mid-creation the token is shown but not saved. Allowed scopes `read`, `publish`, `admin`; anything else is rejected locally and by the server. |
 | `token list` | — | Works with a login session or a user-level PAT. |
-| `token rename <id>` | `--name <label>` (`-n`), at most 128 characters, unique among active tokens | Keeps key, scopes and expiry. Prompts without `--name`; non-zero without a terminal. Revoked and expired tokens cannot be renamed. `--scope`/`--scopes` are refused, not ignored. |
+| `token rename <id>` | `--name <label>` (`-n`), at most 128 characters, unique among active tokens | Keeps key, scopes and expiry. Prompts without `--name`; non-zero without a terminal. Revoked and expired tokens cannot be renamed. A token's scopes are fixed when it is created; `rename` takes no scope flag. |
 | `token revoke <id>` | `--yes`, `-y` | Irreversible; refuses without a terminal unless `--yes`. Clears `token.json` when it holds the revoked key; leaves a different key alone. If the server says the token is already gone while it looked live a moment earlier, the local copy is kept. |
 | `token clear` | — | Local only. |
 
-Scopes are immutable; to change what a token can do, mint a replacement and revoke the old one. The changelog of 2026-08-21 notes that `--scope=<value>`/`--scopes=<value>` once granted broader access than requested and that `token create --scope publish` now scopes exactly as requested.
+Scopes are immutable; to change what a token can do, mint a replacement and revoke the old one. The changelog of 2026-08-21 notes that `--scope=<value>`/`--scopes=<value>` once granted broader access than requested and that `token create --scope publish` now scopes exactly as requested. CLI 0.70.5 lists the flag as `--scopes <list>` only.
 
 Files: `~/.brainbase/auth.json` (session, JWT + user), `~/.brainbase/token.json` (PAT), both mode `0600`; `BRAINBASE_HOME` relocates the directory. Older token files without an account id are still accepted.
 
@@ -89,7 +89,7 @@ Default mismatch: `brainbase token create` with no `--scopes` sends `read,publis
 | One agent | Brainbase, when an agent's sandbox starts or a scheduled trigger fires | That agent, plus orchestration peers it has an edge to |
 | One thread | Brainbase, per running thread | That thread |
 
-Unconditional refusals today: listing a team's agents and an organization's members (`credential_scope_denied`), the five orchestration endpoints (`agent-scoped PATs cannot access orchestration configuration`, reads `thread-scoped` for a thread token), surface-settings endpoints for thread-bound credentials (`Surface settings require a user or agent credential`), orchestration secret writes, inherited MCP/secret routes (`404` for a resource-scoped PAT), `brainbase interface …` and `agent versions` commands ("a sandbox or agent credential is refused"), integration-context creation (`human_credential_required`), acknowledging unknown outcomes. Everything else is shadow mode unless strict admission is on. "Do not treat resource binding alone as a security boundary you can rely on."
+Unconditional refusals today: listing a team's agents and an organization's members (`credential_scope_denied`), the five orchestration endpoints (`agent-scoped PATs cannot access orchestration configuration`, reads `thread-scoped` for a thread token), surface-settings endpoints for thread-bound credentials (`Surface settings require a user or agent credential`), orchestration secret writes, inherited MCP/secret routes (`404` for a resource-scoped PAT), `brainbase interface …` and `agent version` commands ("a sandbox or agent credential is refused"), integration-context creation (`human_credential_required`), acknowledging unknown outcomes. Everything else is shadow mode unless strict admission is on. "Do not treat resource binding alone as a security boundary you can rely on."
 
 A `403` naming `credential_scope_denied` "came from a token Brainbase minted for a sandbox, not from a token you created".
 
@@ -114,9 +114,9 @@ A saved PAT belonging to a different account from the login session is not used.
 | `/v2/cli` reads (17 of 20) | yes | yes | mostly shadow; listing refused | yes | — |
 | `/v2/cli` three surface reads | yes | needs `read` | agent-bound yes, thread-bound no | no | — |
 | `/v2/cli` writes (23) | yes | needs `publish` | shadow, except orchestration routes | no | — |
-| `brainbase integrations …`, GitHub/Linear setup, Linear manifest and disconnect, phone search/purchase/release | yes | no (refuses while `BRAINBASE_TOKEN` set) | no | no | — |
-| `brainbase integrations context create|end` | yes | no (refuses `BRAINBASE_TOKEN`, ignores stored PAT) | no | no | no |
-| `brainbase interface …`, `agent versions …` | yes | yes (`me` on `access` needs a user id) | refused | refused | — |
+| GitHub/Linear setup, `agent surface linear manifest get` and `reconnect`, Linear disconnect, phone search/purchase/release | yes | no (refuses while `BRAINBASE_TOKEN` set) | no | no | — |
+| `brainbase agent app context create` | yes | no (refuses `BRAINBASE_TOKEN`, ignores stored PAT) | no | no | no |
+| `brainbase interface …`, `agent version …` | yes | yes (`me` on `access` needs a user id) | refused | refused | — |
 | Public `/v2` API | yes (session token) | yes | per-route | per-route | yes |
 | Eval writes `POST/PATCH/DELETE /v2/agents/{agent_id}/evals…` | yes | yes | refused under strict admission (`agent_credential_refused`) | refused under strict admission | MCP OAuth JWTs keep existing checks |
 | Orchestration secret writes | yes | needs `publish` + group | refused | refused | OAuth-connected MCP client accepted |
@@ -173,10 +173,10 @@ The `POST` returns the plaintext key once with `id` and `prefix`; only a hash is
 Canary only. A person with management rights creates a **context** (one program's access to an agent's apps, at most 30 days); it returns a **renewal handle** (`bbir_…`), traded for 15-minute **access grants** (`bbig_…`), each trade returning a replacement handle.
 
 ```bash
-brainbase integrations context create --agent "$AGENT_ID" --application nightly-report
+brainbase agent app context create --agent "$AGENT_ID" --application nightly-report
 #   --max-lifetime 30d   60s to 30d (default 7d)
 #   --json               {context_id, renewal_handle, renewal_expires_at, max_expires_at}
-brainbase integrations context end "$CONTEXT_ID" --reason "job retired"
+brainbase agent app context end "$CONTEXT_ID" --reason "job retired"
 ```
 
 - `--application`: up to 120 characters of `a-z`, `0-9`, `.`, `_`, `:`, `/`, `-`, starting with a letter or digit.

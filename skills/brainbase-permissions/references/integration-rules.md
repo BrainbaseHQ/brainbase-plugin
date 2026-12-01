@@ -1,7 +1,8 @@
 # Allow, Ask and Deny rules for connected integrations
 
 Source: docs.brainbaselabs.com/docs/agent/integrations (Connect apps, Allow/Ask/Deny, Results and errors, Approving an Ask, Integrations in the task view, Scripting with bb-apps, Troubleshooting), /cli/commands/integrations, /docs/agent/integrations-from-code (Approving an Ask, When the outcome is unknown), /docs/agent/appfactory (Synchronous code); changelog 2026-07-03, 2026-09-28, 2026-10-29.
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 ## Contents
 
@@ -27,9 +28,9 @@ The CLI page adds: "Only Kafka agents can use integrations today. On any other a
 - "Connecting accounts is a manager's job. Agent managers (the agent's owner and the team's owners and admins) connect, disconnect and add apps. Other members can see the agent's apps and rules but cannot change them. Connect accounts from your own session. Brainbase keeps account credentials on the server."
 - Changelog 2026-10-29: "Connecting or disconnecting an app account on an agent now requires the agent's owner or a team admin. Other members see why connecting isn't available."
 - Changelog 2026-07-03 (launch): "Only profile owners and organization admins can change permission rules, so day-to-day teammates can review what's set without accidentally changing it."
-- `brainbase integrations …` calls the web app and accepts only a `brainbase login` session; with `BRAINBASE_TOKEN` set it refuses and tells you to unset it.
+- In the CLI the commands are `brainbase agent app …` (0.70.5 has no `brainbase integrations` group). Its command list says connecting an app and setting a rule are for the agent owner or a team admin, and names a `brainbase login` session only for `agent app context create`, which refuses `BRAINBASE_TOKEN` and saved PATs.
 - Multiple accounts per app are allowed; the agent must name the account (`accounts` for actions, `account_id` for `proxy_request` and uploads) or gets `account_selection_required`. Brainbase never picks or switches accounts silently; with exactly one healthy account it is used.
-- `brainbase integrations disconnect <app>` deletes the account for everyone using the agent; it prompts, needs `--yes` without a terminal, and `--account <id>` when the app has several accounts.
+- `brainbase agent app remove <app>` (or `brainbase agent disconnect <app>`) disconnects the account for everyone using the agent, running tasks on their next call; it asks first, `--yes` skips the question, and `--account <id>` picks one when the app has several accounts.
 - The `connect` link is a credential: "Anyone who opens it can connect an account to this agent until it expires, so do not paste it anywhere public."
 
 ## 3. The three rules and precedence
@@ -52,23 +53,23 @@ Precedence and composition:
 ## 4. Setting rules from the CLI
 
 ```bash
-brainbase integrations list [--agent <id>] [--json]   # apps, accounts, app-level effect
-brainbase integrations actions <app> [--json]          # each action's effect and its source
-brainbase integrations ask gmail                       # whole app -> gmail.*
-brainbase integrations allow gmail.list_messages
-brainbase integrations deny gmail.send_email
+brainbase agent app list [--agent <id|name>] [--json]    # apps and their connected accounts
+brainbase agent app action list <app> [--json]            # each action's effect and where it comes from
+brainbase agent app rule list [--json]                    # every Allow, Ask and Deny rule
+brainbase agent app ask gmail                             # every gmail action without a rule of its own
+brainbase agent app deny gmail.gmail-send-email --reason "Drafts only"
+brainbase agent app allow <app>.<action>
 ```
 
 | Command | Output / behaviour |
 |---|---|
-| `list` | Apps with accounts (`!` marks an account needing reconnection) and app-level permission; `(default)` when the app follows the agent default. `--json`: `{ agent_id, integrations[], default_effect, permissions_available }`, each entry `app`, `name`, `needs_account`, `accounts[]` (`id`, `name`, `healthy`), `effect` (`null` when following the default). |
-| `actions <app>` | Each action's `key`, `name`, `description`, `effect`, `source` (`action`, `app`, `default`); `--json`: `{ app, default_effect, app_effect, actions[] }`. Use the keys here with `allow|ask|deny`. |
-| `allow\|ask\|deny <app>[.<action>]` | Bare app name sets the rule for every action without its own rule. Names are normalized as the web app does: lowercased, anything other than letters, digits, `-` and `*` becomes `_`. `--json`: `{ capability_pattern, effect }`. |
-| `search <query>` | Pipedream catalog, no linked folder needed; `--json` `{ apps[] }`. |
-| `add <app>` | Installs an app; one that needs an account runs `connect` instead. `--json` `{ app, name, needs_account: false, added: true }`. |
-| `connect <app>` | Prints a Pipedream Connect link, opens it, waits for the account. `--no-open`, `--no-wait`, `--json` (`{ app, url, expires_at }`), `--agent <id>`. Exit `0` when the account appears, `1` on expiry or five failed polls, `130` on Ctrl-C (the link keeps working). |
-| `disconnect <app>` | `--account <id>`, `--yes`/`-y` (required without a terminal and with `--json`), `--json` `{ app, account_id, disconnected }`. |
-| `remove <app>` | Uninstalls a no-account app; `--json` `{ app, removed: true }`. |
+| `agent app list` | Each app with its connected accounts, never their credentials, and a warning when the agent's runtime cannot use apps yet. `--json`: `{items, can_manage, tools_available}`. |
+| `agent app action list <app>` | Each action with the effect that applies to it and where it comes from: its own rule, the app's rule, or none (the deployment's default, normally allow). `--json`: `{app, app_effect, actions}`. Use the action keys here with `allow|ask|deny`. |
+| `agent app rule list` | Each rule's pattern, effect and reason. `--json`: `{items, can_manage, tools_available}`. |
+| `agent app allow\|ask\|deny <target>` | `<target>` is `<app>` or `<app>.<action>` (for example `gmail.gmail-send-email`). A bare app name sets the rule for every action without its own rule; a later rule on the same pattern replaces it; the most specific rule wins. `--reason <text>` is shown with the rule. Only the agent owner or a team admin. `--json` prints the saved rule. |
+| `agent app search <query...>` | Pipedream catalog, no agent needed; `--json` `{apps}`. |
+| `agent app connect <app>` | Adds the app and connects its account. An app that needs no account is added at once; one that needs an account gets a single-use link to Pipedream's sign-in on the web app, and the command waits until it is connected. `--no-open`, `--no-wait`, `--agent <id\|name>`; `--json` prints the added app, or the link `{request_id, kind, url, expires_at}` without waiting. Only the agent owner or a team admin. |
+| `agent app remove <app>` | Disconnects the app's account, or removes an app that needs no account. Asks first; `--yes` skips the question. `--account <id>` when the app has several. |
 
 Exit codes: `0` success, `1` any failure, `130` interrupted `connect`. Under `--json` failures print `{"error": "…"}` on stdout. `integration` is an alias for `integrations`.
 

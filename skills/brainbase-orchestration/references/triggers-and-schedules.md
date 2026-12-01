@@ -1,7 +1,8 @@
 # Triggers and schedules
 
 Source: https://docs.brainbaselabs.com/docs/orchestrations/external-triggers, /docs/agent/scheduled-agents, /docs/agent-lifecycle/deploying, /docs/orchestrations/building-an-orchestration, /cli/concepts/orchestrations, /cli/reference/orchestration-manifest, /cli/reference/pat-scopes, /api/events/list-events, /api/alerts/create-alert; changelog 2026-10-30 "Webhook Triggers for Orchestrations", 2026-10-29, 2026-09-04, 2026-08-21, 2026-08-28, 2026-07-18, 2026-07-10, 2026-06-05, 2026-06-04, 2026-05-29
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 Contents: What triggers are · Trigger types and modes · Schedules · Scheduled agents end to end · App triggers · Webhook triggers · What a fired trigger produces · Best practices · Changelog behaviour
 
@@ -13,9 +14,9 @@ External triggers start an orchestration from something outside the agent chat. 
 
 | Type | Fires from | Where it is managed |
 | --- | --- | --- |
-| Schedule | A cron schedule (the console also accepts a natural-language schedule); evaluated in UTC | Canvas, manifest `triggers[]`, API `triggers[]` |
-| Third-party app | An app event through a connected account (for example Linear issue updates, GitHub) | Canvas only; the CLI shows them read-only after a pull |
-| Webhook | An HTTP POST of JSON to the trigger's unique URL | Canvas only (changelog, 2026-10-30) |
+| Schedule | A cron schedule (the console also accepts a natural-language schedule); evaluated in UTC | Canvas, manifest `triggers[]`, `brainbase orchestration schedule list\|set\|test\|remove`, API `triggers[]` |
+| Third-party app | An app event through a connected account (for example Linear issue updates, GitHub) | Canvas, or `brainbase orchestration trigger catalog list\|add\|set\|test\|remove`; the manifest shows them read-only after a pull |
+| Webhook | An HTTP POST of JSON to the trigger's unique URL | Canvas (changelog, 2026-10-30); `orchestration push` and `status` cover webhook triggers and `brainbase orchestration trigger fire <trigger>` fires one (CLI 0.70.5) |
 
 Modes (deploying page): each app trigger has three modes, **Off** (no events fire), **Test** (events go to the test webhook), and **Live**. Schedule triggers have only **Off** and **Live**. Test an app trigger with a low-risk event first; once the run looks clean, set it to **Live**. The 2026-10-29 changelog also mentions "a schedule in Test mode" no longer running on its schedule, so the live canvas may expose a Test state for schedules too; verify there.
 
@@ -35,7 +36,7 @@ A schedule is a trigger node on an orchestration. When it fires, Brainbase creat
 
 Where it is declared:
 
-- Manifest: `triggers[]` with `type: schedule`, `node_id`, `is_active`, `config.cron_expression`, `config.configured_props`, `to[].agent`. Push and status reconcile schedule triggers only; pull writes them in normalized form (`cron_expression` plus non-empty `configured_props`).
+- Manifest: `triggers[]` with `type: schedule`, `node_id`, `is_active`, `config.cron_expression`, `config.configured_props`, `to[].agent`. Push and status reconcile schedule triggers (and, in CLI 0.70.5, webhook triggers and decisions), never app triggers; pull writes them in normalized form (`cron_expression` plus non-empty `configured_props`).
 - API: `triggers[]` with `trigger_type: "schedule"`, `node_id`, `cron_expression`, `is_active`, `configured_props`, `edges[].to_agent_id`. The response adds `state` (for example `"live"`), `last_run_at`, `trigger_count`.
 - Never in `brainbase.agent.yaml`: agent manifests do not accept schedule triggers. A scheduled single agent is an orchestration with one member and a schedule trigger pointing at it.
 - Schedule-trigger writes require the MAS `/v2/cli` control plane; the legacy `BRAINBASE_API_URL` path refuses them.
@@ -93,7 +94,7 @@ The CLI equivalent is the manifest in `references/manifest.md` plus `orchestrati
 
 ## App triggers
 
-- Fire from an app event through a connected account; the connection itself is set up on the agent or workspace (see `brainbase-surfaces` and `brainbase-tools`). The CLI can display them, including Linear issue updates (changelog, 2026-06-04), but push and status never diff or write them.
+- Fire from an app event through a connected account; the connection itself is set up on the agent or workspace (see `brainbase-surfaces` and `brainbase-tools`). The CLI displays them, including Linear issue updates (changelog, 2026-06-04); push and status never diff or write them, so add and change them with `brainbase orchestration trigger add <key> --start <agent>` (keys from `trigger catalog list`), `trigger set <trigger> --on|--off|--test-mode`, `trigger test <trigger>` (billable) and `trigger remove <trigger>`.
 - The connected account behind an orchestration trigger can be disconnected and reconnected without losing the trigger setup, and failed trigger deployments show a clear reason (changelog, 2026-08-21).
 - Editing and testing app triggers: toggle saves no longer wait on slow provider option refreshes, and the **Test trigger** button gives durable feedback (changelog, 2026-07-18). Trigger configuration dropdowns such as the GitHub Repository selector populate correctly (changelog, 2026-07-10). Slow trigger tests keep checking and show how many agents have a task so far (changelog, 2026-10-29).
 - Right-click delete on an agent or trigger in the workspace scene asks for confirmation first (changelog, 2026-08-28).
@@ -110,7 +111,7 @@ Changelog, 2026-10-30 "Webhook Triggers for Orchestrations":
 
 Changelog, 2026-10-29: a webhook trigger that is switched off no longer starts agents, and the same webhook payload sent again after 24 hours starts a new run (so repeats inside 24 hours are deduplicated).
 
-The docs do not give the URL format, the payload shape delivered to the agent, authentication on the URL, or an API to create webhook triggers. Read the URL from the canvas and treat it as a secret-bearing value: do not paste it into files or chat.
+The docs do not give the URL format, the payload shape delivered to the agent, authentication on the URL, or an API to create webhook triggers. From the CLI, `brainbase orchestration trigger list` shows whether a webhook trigger's URL is public and whether it is on, and `brainbase orchestration trigger fire <trigger> --data '<json>' --idempotency-key <key>` fires one through its member endpoint with your credentials, starting real, billable runs. Read the URL from the canvas and treat it as a secret-bearing value: do not paste it into files or chat.
 
 ## What a fired trigger produces
 

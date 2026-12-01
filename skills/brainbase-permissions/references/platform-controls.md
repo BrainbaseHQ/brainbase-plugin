@@ -1,7 +1,8 @@
 # Other access controls: MCP destinations, interface audiences, spend limits, write credentials, protected tasks
 
 Source: docs.brainbaselabs.com/docs/agent/tools (Remote MCP destinations), /tutorials/wire-first-mcp-server (Lock down permissions), /docs/interfaces (Choose who can open it, What a dashboard can do, Roll back or archive), /cli/commands/interface, /docs/monitoring/evaluations (API write credentials, credits), /docs/monitoring/benchmarks (Permissions, limits), /docs/monitoring/tasks (Execution setting credentials), /docs/agent/file-system (Protected hosted tasks, Unavailable task sandbox), /api/machines/delete-machine, /api/alerts/create-alert, /cli/reference/pat-scopes (strict admission), /cli/commands/agent (versions), /docs/aws-marketplace (AppAllowedCidrs, login); changelog 2026-08-25, 2026-09-11, 2026-05-27, 2026-09-28, 2026-10-02.
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 ## Contents
 
@@ -55,7 +56,7 @@ brainbase interface access <interface-id> --remove a@x.com
 brainbase interface threads <interface-id> --shared|--private  # viewers see all conversations or only their own
 ```
 
-People are emails, user ids or `me`; an email must belong to someone `brainbase member ls` shows in the interface's organisation, else the command refuses and changes nothing. `me` works everywhere with a session; with a token only on `create`, so pass your user id to `access`. `--yes` is required without a terminal; `--json` adds `people: [{ id, email, name }]`. When conversations are shared, widening the audience says so before asking. `interface access`, `threads`, `address`, `archive`, `unarchive`, `publish` and `rollback` are on the destructive-command list.
+People are emails, user ids or `me`; an email must belong to someone `brainbase member list` shows in the interface's organisation, else the command refuses and changes nothing. `me` works everywhere with a session; with a token only on `create`, so pass your user id to `access`. `--yes` is required without a terminal; `--json` adds `people: [{ id, email, name }]`. When conversations are shared, widening the audience says so before asking. `interface access`, `threads`, `address`, `archive`, `unarchive`, `publish` and `rollback` are on the destructive-command list.
 
 ## 4. Project spend limits as a control
 
@@ -88,7 +89,7 @@ Disabled by default; "require operator verification within the internal canary b
 ## 9. Machines, versions, alerts
 
 - `DELETE /v2/machines/{machine_id}`: "a read/use-only member of the machine's agent can inspect it, but only the machine owner or an agent manager (owner / team owner-admin) may destroy it." Rows are kept DEAD for audit and cost history.
-- `brainbase agent versions …` (list, compare, name, restore, pin, unpin) "act as you: a sandbox or agent credential is refused"; `restore`, `pin` and `unpin` need `--yes` without a terminal.
+- `brainbase agent version …` (`list`, `get`, `diff`, `label`, `restore`, `pin`, `unpin`) "act as you: a sandbox or agent credential is refused"; `restore`, `pin` and `unpin` need `--yes` without a terminal.
 - Alerts: `POST /v2/alerts` takes `scope_level` (`team`, `group`, `orchestration`, `agent`, `thread`), `scope_id`, `event_type`, `webhook.url`, optional `group_id`; returns `signing_secret` once and `created_by`. Alert writes are shadow-guarded for PAT scope and, under strict admission, refuse resource credentials.
 
 ## 10. Deployment-level controls (AWS Marketplace) and SSO

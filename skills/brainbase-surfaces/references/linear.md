@@ -1,7 +1,8 @@
 # Linear surface
 
 Source: https://docs.brainbaselabs.com/docs/agent/linear, /docs/agent/surfaces (Set up Linear), /cli/concepts/connecting (Linear, provider setup), /cli/commands/agent (connect, surface, GitHub and Linear setup), /cli/reference/environment, /api (Linear follow-up note), /docs/orchestrations/tools (reserved `brainbase-linear`), /cli/reference/agent-manifest (`capabilities.linear`); changelog 2026-09-10, 2026-09-11
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 Contents: how it works · before you start · connect in the console · connect from the CLI · working with the agent · what the agent can do · settings · connection status · troubleshooting · disconnecting
 
@@ -32,20 +33,20 @@ Open the agent, go to **Surfaces**, expand **Linear**, choose **Set up Linear fo
 
 ## Connect from the CLI
 
-Linear has a credentials step like Slack and a browser step like GitHub. The manifest, connect, reconnect and disconnect steps go through the web app and need a `brainbase login` session; unset `BRAINBASE_TOKEN`.
+Linear has a credentials step like Slack and a browser step like GitHub. The manifest (`agent surface linear manifest get`), connect, reconnect and disconnect steps go through the web app and need a `brainbase login` session; unset `BRAINBASE_TOKEN`.
 
 ```bash
-brainbase agent surface linear manifest --open        # prints the app settings and the Linear page; --output <file> writes them
+brainbase agent surface linear manifest get --open        # prints the app settings and the Linear page; --output <file> writes them
 brainbase agent connect linear --client-id <client-id> # opens Linear's authorization page and waits
 brainbase agent surface linear reconnect              # reuse the stored client id
 brainbase agent surface linear wait --installation <id>
-brainbase agent surface linear status [--installation <id>] [--agent <agent-id>]
+brainbase agent surface linear status [--installation <id>] [--agent <id|name>]
 brainbase agent surface linear configure --respond-to-every-comment true|false
 ```
 
 - The client secret and webhook signing secret resolve flag (`--client-secret`, `--webhook-signing-secret`), then `BRAINBASE_LINEAR_CLIENT_SECRET` / `BRAINBASE_LINEAR_WEBHOOK_SIGNING_SECRET`, then JSON on stdin, then a masked prompt. Under `--json` there is no prompt and a secret the command saw is redacted from errors.
 - `connect` and `reconnect` print a setup link and a resume command, open the link, and wait (`--timeout <seconds>`, default `600`; `--no-open`; `--no-wait`). Under `--json` they print `{ agent_id, surface, connected: false, pending: true, installation_id, url, next_command }` and exit; run `next_command` to resume, here or on another machine. A timed-out wait exits 1, Ctrl-C 130, both printing the resume command; a revoked, disconnected or failed installation also ends the wait with exit 1.
-- `agent connect linear` is shorthand for `agent surface linear connect`.
+- `agent connect linear` is the only connect command: `agent surface linear` has `status`, `configure`, `manifest get`, `reconnect` and `wait`, and no `connect` or `disconnect`. `wait` defaults to the pending installation.
 - While Linear is connected, `agent pull` installs the built-in Linear MCP server alongside the agent's own (host override `BRAINBASE_LINEAR_MCP_URL`, default `https://brainbase-linear-mcp.onrender.com`), and the manifest's `capabilities.linear` reads `true`.
 
 ## Working with the agent
@@ -111,11 +112,10 @@ The console calls out an unfinished OAuth setup separately from a fully connecte
 ## Disconnecting
 
 ```bash
-brainbase agent disconnect linear --yes               # --yes required every time; login session, not PAT
-brainbase agent surface linear disconnect --yes
+brainbase agent disconnect linear --yes               # asks first at a terminal; --yes required without one; login session, not PAT
 ```
 
-Never prompts. Stops new work from Linear immediately; run `brainbase agent pull` afterwards to drop the built-in Linear MCP server. Reconnect later with `brainbase agent surface linear reconnect` (stored client id) or a fresh `connect`.
+Stops new work from Linear immediately; run `brainbase agent pull` afterwards to drop the built-in Linear MCP server. Reconnect later with `brainbase agent surface linear reconnect` (the client id the installation has) or a fresh `brainbase agent connect linear`.
 
 ## Best practices (from the docs)
 

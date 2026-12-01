@@ -1,7 +1,8 @@
 # Orchestration manifest (`brainbase-orchestration.yaml`)
 
 Source: https://docs.brainbaselabs.com/cli/reference/orchestration-manifest, /cli/concepts/orchestrations, /cli/reference/files, /cli/reference/agent-manifest (schedules note), /cli/quickstart, /docs/orchestrations/building-an-orchestration
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 `brainbase-orchestration.yaml` is the committed source of truth for an orchestration's members, handoff edges, and schedule triggers. Member agents live under `./agents/<slug>/` and keep their own `brainbase.agent.yaml` files. The orchestration id and revision are stored under `.brainbase/`, not in this manifest.
 
@@ -103,7 +104,7 @@ The docs show `max_handoffs: 2` as an example setting but do not enumerate the k
 
 ## `triggers`
 
-Schedule triggers are writable. App and other non-schedule triggers may appear after a pull as read-only context; `orchestration push` ignores those entries and reconciles only schedule triggers.
+Schedule triggers are writable. App triggers may appear after a pull as read-only context; `orchestration push` ignores those entries. The manifest reference page says push reconciles only schedule triggers, while CLI 0.70.5 says push and status also cover webhook triggers and decisions; the page gives no manifest fields for those, so read them from a pull and do not invent them.
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |

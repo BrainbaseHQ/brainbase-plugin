@@ -1,11 +1,12 @@
-# Manifest `evals` block and the `brainbase agent eval` commands
+# Manifest `evals` block and the `brainbase agent evaluation` commands
 
 Source: https://docs.brainbaselabs.com/cli/reference/agent-manifest (evals section, full example, creating the file)
 Source: https://docs.brainbaselabs.com/cli/commands/agent (pull, push, status, eval)
 Source: https://docs.brainbaselabs.com/cli/commands (global flags: --json, --limit)
 Source: https://docs.brainbaselabs.com/cli/commands/task (task get)
 Source: https://docs.brainbaselabs.com/cli/reference/control-plane-api (Evals, Manifest and revision)
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 Contents
 
@@ -14,7 +15,7 @@ Contents
 3. Example block
 4. Rules that surprise people
 5. `brainbase agent pull`, `push` and `status` as they affect evals
-6. `brainbase agent eval list` and `runs`
+6. `brainbase agent evaluation list`, `run list` and `run`
 7. Reading `--json` verdicts
 8. Verdicts on `brainbase task get`
 9. Credentials the CLI uses
@@ -34,7 +35,7 @@ evals:
     criteria: Pass when the review quotes the lines it is commenting on.
 ```
 
-Evals are the agent's test suite: keeping them in the manifest puts a behaviour change and the check that guards it in the same commit and the same review. Definitions are declarative; verdicts are results, never config. Verdicts are read with `brainbase agent eval runs` and never written to this file.
+Evals are the agent's test suite: keeping them in the manifest puts a behaviour change and the check that guards it in the same commit and the same review. Definitions are declarative; verdicts are results, never config. Verdicts are read with `brainbase agent evaluation run list` and never written to this file.
 
 ## 2. `evals[]` fields
 
@@ -108,25 +109,32 @@ brainbase agent push --force              # local list wins, archives never-pull
 | `agent push` | `--yes`, `-y` | Skip confirmation prompts, including the archive confirmation. |
 | `agent status` | `--json` | Machine-readable report. `evals.archive` lists what a push would archive and `evals.pushBlocked` is true when a push would be refused, so a pipeline can gate on either. |
 
-`agent push` sends instructions, entrypoint, playbooks, skills, MCP servers, evals, and `default_model`. A pinned agent keeps running its pinned version after a push; move the pin with `agent versions pin <version>` or remove it with `agent versions unpin`. Changelog, 2026-09-03: Developer Updates: manifest evals "now actually sync — push, pull, and status all understand the evals block instead of silently ignoring it"; a CLI older than that drops the block.
+`agent push` sends instructions, entrypoint, playbooks, skills, MCP servers, evals, and `default_model`. A pinned agent keeps running its pinned version after a push; move the pin with `agent version pin <version>` or remove it with `agent version unpin`. Changelog, 2026-09-03: Developer Updates: manifest evals "now actually sync — push, pull, and status all understand the evals block instead of silently ignoring it"; a CLI older than that drops the block.
 
-## 6. `brainbase agent eval list` and `runs`
+## 6. `brainbase agent evaluation list`, `run list` and `run`
 
-Read the agent's evals and the judge's verdicts. `list` shows the eval definitions the cloud currently holds; `runs` shows verdicts newest first, with the judge's reasoning, any quotes it cited, and the task each verdict came from. Both subcommands are read-only. There is no run command: the platform scores each turn as it finishes.
+Read the agent's evals and the judge's verdicts. `list` shows the eval definitions the cloud currently holds; `run list` shows verdicts newest first, with the judge's reasoning, any quotes it cited, and the task each verdict came from. Both are read-only. (Older CLIs called these `agent eval list` and `agent eval runs`.) A task under blind human review shows one "evals hidden during human review" row in place of its verdicts.
 
 ```bash
-brainbase agent eval list
-brainbase agent eval list --archived
-brainbase agent eval runs --limit 20
-brainbase agent eval runs --task-id 6f1d9c2a-... --json
+brainbase agent evaluation list
+brainbase agent evaluation list --archived
+brainbase agent evaluation run list --limit 20
+brainbase agent evaluation run list --evaluation politeness --limit 200
+brainbase agent evaluation run list --task-id 6f1d9c2a-... --json
 ```
 
 | Flag | Description |
 | --- | --- |
 | `--archived` | `list` only. Also show evals a push has archived; they are marked `(archived)` and carry a `status` of `archived` in `--json`. |
-| `--task-id <id>` | `runs` only. Narrow to one task. |
-| `--limit <n>` | `runs` only. How many verdicts to fetch (1–200, default 50). |
+| `--evaluation <slug\|id>`, `-e` | `run list` only. Keep only that evaluation. |
+| `--task-id <id>` | `run list` only. Narrow to one task. |
+| `--limit <n>` | `run list` only. How many verdicts to fetch (1–200, default 50). |
+| `--agent <id\|name>`, `-a` | The agent; default `BB_AGENT`, the linked folder, `brainbase agent use`, else a picker. |
 | `--json` | Machine-readable output, and nothing else on stdout. Never prompts. |
+
+The platform scores each turn as it finishes, and CLI 0.70.5 also runs one eval on demand: `brainbase agent evaluation run <evaluation> [prompt...]` starts a new task on the agent with your prompt and judges it with that eval (`--prompt-file <file|->` instead of the words after the slug, `--model <id>` for the task). It is billed like any task, so it asks first; it prints the task id to look up with `brainbase agent evaluation run list --task-id`.
+
+One eval can also be changed without the manifest: `brainbase agent evaluation get <slug>`, `create <slug> --criteria "<text>"` (or `--criteria-file <file|->`; `--judge-model`, `--output binary|rating|classification`, one `--value` per allowed class, `--icon`, `--disabled`), `update <slug>` (the same flags plus `--slug`, `--enable` / `--no-enable`) and `delete <slug>` (asks first; its past results are deleted with it). The same rules apply as to the `evals:` block. Run `brainbase agent pull` afterwards in a linked folder, so the next push does not meet an eval the folder never pulled.
 
 Under the hood: `GET /v2/cli/agents/{agent_id}/evals` (query `include_archived`, default `false`) and `GET /v2/cli/agents/{agent_id}/eval-runs` (query `task_id`, `limit` default `50` max `200`). Neither requires a PAT scope.
 
@@ -161,7 +169,7 @@ When Brainbase stops a task because there are no credits left or a billing limit
 
 ## 9. Credentials the CLI uses
 
-Control-plane commands, including `agent eval` and the eval verdicts on `task get`, use `BRAINBASE_TOKEN` first, then a valid or renewable login session, then the PAT saved by `brainbase token create` when its account id matches the session. Set `BRAINBASE_TOKEN` in CI to select a PAT explicitly. Eval reads need no scope; `agent push` (which writes `PUT .../manifest`) needs a PAT with `publish`, and an agent task key (`bb_live_…`) is refused on every `/v2/cli` write with `CLI task keys cannot manage cloud configuration`. Scope semantics in depth belong to the `brainbase-permissions` skill.
+Control-plane commands, including `agent evaluation` and the eval verdicts on `task get`, use `BRAINBASE_TOKEN` first, then a valid or renewable login session, then the PAT saved by `brainbase token create` when its account id matches the session. Set `BRAINBASE_TOKEN` in CI to select a PAT explicitly. Eval reads need no scope; `agent push` (which writes `PUT .../manifest`) needs a PAT with `publish`, and an agent task key (`bb_live_…`) is refused on every `/v2/cli` write with `CLI task keys cannot manage cloud configuration`. Scope semantics in depth belong to the `brainbase-permissions` skill.
 
 ## 10. CI patterns
 
@@ -171,10 +179,10 @@ brainbase agent status --json | jq -e '.evals.pushBlocked == false and (.evals.a
 
 # Push non-interactively (no archive prompt), then dump the latest verdicts
 brainbase agent push --yes
-brainbase agent eval runs --limit 200 --json
+brainbase agent evaluation run list --limit 200 --json
 
 # Count judge failures (no verdict) separately from failing verdicts
-brainbase agent eval runs --limit 200 --json | jq '[.[] | select(.error != null)] | length'
+brainbase agent evaluation run list --limit 200 --json | jq '[.[] | select(.error != null)] | length'
 ```
 
-The docs do not print the exact top-level shape of `agent eval runs --json` (whether it is a bare array or wrapped); inspect one real response before writing a parser.
+The docs do not print the exact top-level shape of `agent evaluation run list --json` (whether it is a bare array or wrapped); inspect one real response before writing a parser.

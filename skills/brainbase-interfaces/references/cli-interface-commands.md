@@ -1,10 +1,11 @@
 Source: https://docs.brainbaselabs.com/cli/commands/interface (Command Reference → brainbase interface, condensed in full)
 Source: https://docs.brainbaselabs.com/cli/commands/task (`--interface` flags, `task send`), https://docs.brainbaselabs.com/cli/commands (command index, shared flags, confirmation rule), https://docs.brainbaselabs.com/cli/commands/member, https://docs.brainbaselabs.com/cli/reference/exit-codes, https://docs.brainbaselabs.com/cli/reference/control-plane-api
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 # brainbase interface: command reference
 
-Contents: Conventions · Command index · ls, get, open, versions, builds, releases · create · access and threads · build · preview · publish and rebuild · rollback · rename, address, archive, unarchive · Related task commands · member ls · Waits and exit codes · Control-plane note
+Contents: Conventions · Command index · list, get, open, version list, build list, release list · create · access and threads · build · preview · publish and rebuild · upload · rollback · rename, address set, archive, unarchive · Related task commands · member list · Waits and exit codes · Control-plane note
 
 ## Conventions
 
@@ -19,23 +20,24 @@ brainbase interface open <interface-id>
 ```
 
 - Every subcommand takes `--json`, which prints only JSON on stdout and never prompts. Under `--json` a refusal prints `{"error": {code, reason, message, details}}`, where `code` and `reason` are the server's own.
-- Commands that change what viewers see or who can see it ask first, and need `--yes` when there is no terminal. The command index lists `interface access`, `threads`, `address`, `archive`, `unarchive`, `publish` and `rollback` among the commands that confirm; under `--json`, which never prompts, they need `--yes` as well.
-- Exit codes are `0` done, `1` refused or failed, and `130` interrupted; the server keeps working on anything already started.
-- `--agent <id>` on `interface ls` and `interface create` filters to, or acts on, that agent; `create` otherwise uses the claimed `brainbase.agent.yaml` in the folder.
+- Commands that change what viewers see or who can see it ask first, and need `--yes` when there is no terminal. The command index lists `interface access`, `threads`, `address set`, `archive`, `unarchive`, `publish` and `rollback` among the commands that confirm; under `--json`, which never prompts, they need `--yes` as well.
+- Exit codes are `0` done, `1` refused or failed, and `130` interrupted; the server keeps working on anything already started. The CLI-wide codes `2` (usage), `3` (auth), `4` (not found) and `5` (conflict) apply as well.
+- `<id>` below is the interface's id, its address or its name.
+- `--agent <id|name>` (`-a`) narrows a command to that agent's interfaces; on `interface create` it names the agent, which otherwise comes from `BB_AGENT`, the linked folder, `brainbase agent use`, or a picker.
 
 ## Command index
 
 | Group | Subcommands |
 | --- | --- |
-| Interfaces | `interface ls` · `get` · `create` · `access` · `build` · `preview` · `publish` · `rollback` · `archive` (command index); also `list`, `open`, `versions`, `builds`, `releases`, `threads`, `rebuild`, `rename`, `address`, `unarchive` (interface page) |
+| Interfaces | `interface list` · `get` · `open` · `create` · `access` · `threads` · `build` · `build list` · `preview` · `publish` · `rebuild` · `upload` · `version list` · `release list` · `rollback` · `rename` · `address set` · `archive` · `unarchive` (CLI 0.70.5 command list, which carries no aliases: the older `ls`, `versions`, `builds`, `releases` and `address <id> <slug>` spellings are not in it) |
 
-## ls, get, open, versions, builds, releases
+## list, get, open, version list, build list, release list
 
-`brainbase interface ls` lists the interfaces you can see, with their address, state (`draft`, `live`, `building` or `archived`) and audience. `brainbase interface list` is an alias. Audience is shown as "everyone" or "chosen people"; JSON retains `audience_mode: org` or `audience_mode: users`. Interface JSON includes `org_id`; `team_id` is retained and carries the same organization id. If an empty listing has hidden archived interfaces, the output suggests `--archived`.
+`brainbase interface list` lists the interfaces you can see, with their id, name, address, state (`draft`, `live`, `building` or `archived`), audience and when each was last edited. Audience is shown as "everyone" or "chosen people"; JSON retains `audience_mode: org` or `audience_mode: users`. Interface JSON includes `org_id`; `team_id` is retained and carries the same organization id. If an empty listing has hidden archived interfaces, the output suggests `--archived`.
 
 ```bash
-brainbase interface ls
-brainbase interface ls --agent <agent-id> --json
+brainbase interface list
+brainbase interface list --agent <agent-id> --json
 ```
 
 | Flag | Description |
@@ -48,10 +50,10 @@ brainbase interface ls --agent <agent-id> --json
 | Command | What it shows |
 | --- | --- |
 | `brainbase interface get <id>` | One interface: its address, who can open it, whether viewers see every conversation on the agent, the live release, the draft version, and the conversation building it if one is running. |
-| `brainbase interface open <id>` | Prints the live address; exits 1 when nothing is live. |
-| `brainbase interface versions <id>` | Version history, newest first. |
-| `brainbase interface builds <id>` | Build history, newest first. |
-| `brainbase interface releases <id>` | Release history, newest first (release ids for `rollback`). |
+| `brainbase interface open <id>` | Prints the live address (`--json`: `{"id", "url"}`); with nothing published it fails with `not_published` (exit 4) and says how to publish. |
+| `brainbase interface version list <id>` | Source versions, newest first, with the commit and summary (version ids for `rebuild --version`). |
+| `brainbase interface build list <id>` | Builds, newest first, with status, source version and any error (build ids for `publish --build`). |
+| `brainbase interface release list <id>` | Releases, newest first, with the live one marked (release ids for `rollback`). |
 
 ## create
 
@@ -65,7 +67,7 @@ brainbase interface create --agent <agent-id> --name "Ops" --people me,ana@examp
 | Flag | Description |
 | --- | --- |
 | `--name <name>` | Required. |
-| `--agent <id>` | The agent. Defaults to the claimed `brainbase.agent.yaml` in this folder. |
+| `--agent <id\|name>`, `-a` | The agent. Defaults to `BB_AGENT`, the linked folder, `brainbase agent use`, else a picker. |
 | `--address <slug>` | The address. Omitted, the server picks one. |
 | `--everyone` | Everyone in the organisation who can use the agent can open it. |
 | `--people <emails>` | Only these people: comma-separated emails, user ids, or `me`. |
@@ -91,7 +93,7 @@ brainbase interface access <interface-id> --add ana@example.com,ben@example.com
 | `--yes`, `-y` | Skip the confirmation. Required without a terminal. |
 
 - People are named by email, by user id, or as `me`.
-- An email must belong to someone `brainbase member ls` shows you in the interface's organisation; an email that matches nobody is refused and nothing changes.
+- An email must belong to someone `brainbase member list` shows you in the interface's organisation; an email that matches nobody is refused and nothing changes.
 - The audience is shown as emails where the member list knows them, and `--json` adds a `people` array of `{ id, email, name }`.
 - `me` is you. Signed in with `brainbase login` it works everywhere; with a token it works on `create` only, so pass your user id to `access`.
 - `brainbase interface threads <id> --shared` or `--private` sets whether viewers see every conversation on the agent or only their own. When it is shared, widening the audience says so before asking.
@@ -127,7 +129,7 @@ brainbase interface preview <interface-id> --task <task-id> --json
 | Flag | Description |
 | --- | --- |
 | `--task <id>` | The build conversation to preview. Default: the one running now, else the most recent. |
-| `--no-wait` | Print the address at once instead of waiting for the dev server to answer. |
+| `--no-wait` | Print the address at once instead of waiting for the dev server to answer (`--wait` is the default). |
 | `--timeout <seconds>` | How long to wait for the dev server. Default 300. |
 | `--json` | Emit `{ task_id, preview_url, serving, source, restored, ... }`. |
 
@@ -153,22 +155,38 @@ brainbase interface publish <interface-id> --build <build-id> --yes
 | `--timeout <seconds>` | How long to wait. Default 300. |
 | `--idempotency-key <key>` | Replay a publish whose answer was lost. |
 
-`brainbase interface rebuild <id>` builds the draft again, or a named version with `--version <id>`. It takes `--no-wait`, `--timeout` and `--idempotency-key` the same way. It also accepts `--yes` and `-y` for scripts, though rebuild never asks for confirmation.
+`brainbase interface rebuild <id>` builds the draft again, or a named version with `--version <id>`. It takes `--no-wait`, `--timeout` (default 900 for a rebuild) and `--idempotency-key` the same way; a build of the same version already running is waited on instead of refused. It also accepts `--yes` and `-y` for scripts, though rebuild never asks for confirmation.
+
+## upload
+
+`brainbase interface upload <id> [dir]` sends a local project folder (default: the current one) to the interface as one commit and one source version. Only changed files are sent, and files the interface has that the folder does not are deleted after asking; `--keep` keeps them. Inside a Git checkout `.gitignore` is respected; `.git`, `node_modules`, `.next`, `.vercel` and `.env` files are never sent. Limits: 1000 files, 4 MiB a file, 16 MiB in all.
+
+```bash
+brainbase interface upload <interface-id> ./dashboard -m "New chart"
+brainbase interface upload <interface-id> ./dashboard --publish
+```
+
+| Flag | Description |
+| --- | --- |
+| `--message <text>`, `-m` | What changed, for the version history. |
+| `--keep` | Do not delete files the folder does not have. |
+| `--publish` | Build the new version and put it live, as `interface rebuild` and `interface publish` do. |
+| `--timeout <seconds>` | How long to wait. Default 900. |
 
 ## rollback
 
-Republish an earlier release as a new release with a new id. Find release ids with `brainbase interface releases <id>`. The command asks first and needs `--yes` without a terminal.
+Republish an earlier release as a new release with a new id. Find release ids with `brainbase interface release list <id>`. The command asks first and needs `--yes` without a terminal; `--idempotency-key <key>` replays a rollback whose answer was lost. Rolling back to the release already live is not an error.
 
 ```bash
 brainbase interface rollback <interface-id> --release <release-id>
 ```
 
-## rename, address, archive, unarchive
+## rename, address set, archive, unarchive
 
 | Command | Effect |
 | --- | --- |
 | `brainbase interface rename <id> <name>` | Changes the name. |
-| `brainbase interface address <id> <slug>` | Changes the address after a confirmation; viewers sign in again at the new one. |
+| `brainbase interface address set <id> <slug>` | Changes the address after a confirmation; the new address is checked first, viewers sign in again at the new one, and the old one keeps redirecting to it. |
 | `brainbase interface archive <id>` | Hides an interface (takes it offline and out of the list; see the console reference). |
 | `brainbase interface unarchive <id>` | Brings it back as it was. |
 
@@ -178,19 +196,19 @@ From the `brainbase task` page:
 
 | Command or flag | Description |
 | --- | --- |
-| `brainbase task create --interface <id> --message "<text>"` | Open the task as a build conversation for this interface. Without `--agent`, the interface's agent is used. `--message` is required; `--wait`, `--timeout <secs>`, `--json`, `--title`, `--model`, `--version` and `--metadata` apply as on any task. |
-| `brainbase task list --interface <id>` (alias `task ls`) | Only this interface's build conversations. A plain list hides them. |
+| `brainbase task create --interface <id> --message "<text>"` | Open the task as a build conversation for this interface. Without `--agent`, the interface's agent is used. The message is the arguments, `--message` or `--message-file <file\|->`; `--wait`, `--timeout <secs>`, `--json`, `--title`, `--model`, `--version` and `--metadata` apply as on any task. |
+| `brainbase task list --interface <id>` | Only this interface's build conversations. A plain list hides them. |
 | `brainbase task send <task-id> "<text>"` | Send a follow-up message, including while the agent is still running. This is how you answer an agent that stopped to ask a question, for example a build conversation started by `brainbase interface build`. Exits 0 when the message was queued, dispatched, submitted or completed; 1 when unconfirmed, cancelled, failed, or the request errored. Takes `--input-id <uuid>`, `--generation <n>` and `--json`. |
 | `brainbase task logs <task-id> --follow` | Follow a build conversation after an interrupted `interface build`. |
 | `brainbase task update` metadata | The keys `brainbase_interface_id` and `brainbase_interface_viewer` belong to Brainbase. Setting or removing one is refused with the key named, and nothing is changed. |
 
-## member ls
+## member list
 
-`brainbase member ls` lists the people in an organization you can see, with the emails `brainbase interface access` takes. Read-only. Aliases: `brainbase member list`, `brainbase members ls`.
+`brainbase member list` lists the people in an organization you can see, with the emails `brainbase interface access` takes, their roles and teams. Read-only.
 
 ```bash
-brainbase member ls --org <org-id-or-slug>
-brainbase member ls --org <org-id-or-slug> --json
+brainbase member list --org <org-id-or-slug>
+brainbase member list --org <org-id-or-slug> --json
 ```
 
 | Flag | Description |
@@ -205,7 +223,8 @@ Who is listed matches the web app's member list: owners and admins see everyone;
 | Code | Meaning |
 | --- | --- |
 | `0` | Done. |
-| `1` | Refused or failed (including `open` when nothing is live, `create` when the audience step fails, `build` or `publish` past `--timeout`). |
+| `1` | Refused or failed (including `create` when the audience step fails, `build` or `publish` past `--timeout`, `preview` still starting at the deadline). |
+| `4` | `open` when nothing is published (`not_published`). |
 | `130` | Interrupted with Ctrl-C while waiting. |
 
 From the exit-codes reference, stopping a wait never cancels the work:
@@ -214,7 +233,7 @@ From the exit-codes reference, stopping a wait never cancels the work:
 | --- | --- |
 | `interface build`, `rebuild`, `publish`, `preview` | The build, publish or preview on the server. |
 
-Default waits: `build` 900 s, `preview` 300 s, `publish` 300 s. `--no-wait` is available on `preview`, `publish` and `rebuild`.
+Default waits: `build` 900 s, `rebuild` 900 s, `upload` 900 s, `preview` 300 s, `publish` 300 s. `--no-wait` is available on `preview`, `publish` and `rebuild`.
 
 ## Control-plane note
 
