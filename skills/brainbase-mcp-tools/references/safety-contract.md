@@ -121,7 +121,8 @@ No tool waits for long work; it returns an id.
 | Work | Poll with |
 | --- | --- |
 | A task | `tasks_get`, then `tasks_events` |
-| An interface build, publish, or generation | `operations_get` |
+| An interface built in a conversation (`tasks_create` with `interface_id`) | `tasks_get`, then `interfaces_get` with that `task_id` |
+| An interface rebuild, publish, or generation that returned an `operation_id` | `operations_get` |
 | A benchmark run | `benchmark_runs_get` |
 | A connect request | `connect_requests_get` |
 | A design extraction | `designs_get` |

@@ -26,7 +26,7 @@ Tool names here come from the server's own tool list, snapshot 2026-12-01. The p
 - Deletes, removals, version restore and pin, publish, and rollback need the user's confirmation plus a field that repeats an exact name or id. So does any change that widens access or what an agent may do: an `allow` rule, a wider interface audience, a public webhook URL, a widening surface setting.
 - OAuth only. Never put an API key, PAT, or token into an MCP client's configuration, never ask the user to paste one, and never send a credential value through a tool. MCP server headers and environment values are `${NAME}` references to secrets.
 - For a sign-in or a secret value, use `connect_requests_create` or `console_links_get`, give the person the link, then confirm with the read the result names and say what it cannot confirm.
-- No tool waits for long work. Poll a task with `tasks_get`, an interface build or publish with `operations_get`, a benchmark run with `benchmark_runs_get`, and a connect request with `connect_requests_get`.
+- No tool waits for long work. Poll a task with `tasks_get` (an interface built in a conversation included), an interface rebuild or publish with `operations_get`, a benchmark run with `benchmark_runs_get`, and a connect request with `connect_requests_get`.
 - An answer of `not_enabled` names a feature switched off for the account, not a missing record.
 - When the MCP has no tool for something, say so in one line and move to the fallback that fits the session: the CLI or API if there is a shell with credentials, console steps for the human if there is not. Do the part the MCP can do first, and offer `feedback_submit` when the user wants the gap reported.
 - With both the CLI and the MCP available, stay on one path per resource. After MCP writes to an agent with a linked folder, `brainbase agent pull` before the next push.
@@ -105,9 +105,9 @@ Tool names here come from the server's own tool list, snapshot 2026-12-01. The p
 1. `orchestrations_create` with an idempotency key, `group_id`, `name`, and `description`. Members must not belong to another orchestration.
 2. Add members and edges one at a time: `orchestrations_get`, the change with `dry_run: true`, show the result, re-read, then the same change with `dry_run: false`.
 3. Schedule: `schedules_upsert` with a UUID `node_id`, `cron_expression`, `is_active: false`, and the target edges. To test, re-read the orchestration, find the schedule whose `node_id` matches, and pass its persisted `id` as `trigger_id` to `schedules_test`. Say first that the test is billable.
-4. Webhook: `webhooks_upsert`; it starts inactive with its URL closed, and the person reads the URL in the console. `webhooks_fire` tests it without the URL.
+4. Webhook: `webhooks_upsert`; it starts inactive with its URL closed, and the person reads the URL in the console. `webhooks_fire` tests it without the URL, but refuses an inactive trigger: with the user's go-ahead, switch it on first (`webhooks_upsert` with `is_active: true`) and leave the URL closed. Say first that the test is billable.
 5. App event: `app_trigger_catalog_search`, then `app_triggers_upsert`; test with `app_triggers_test`.
-6. Activate a trigger only when the user asks. Shared servers, secrets, and memory: `orchestration_shared_get`. Design guidance: `brainbase-orchestration`.
+6. Activate a trigger only when the user asks, whether to test it or to leave it on; offer to switch a webhook back off after a test. Shared servers, secrets, and memory: `orchestration_shared_get`. Design guidance: `brainbase-orchestration`.
 
 ### 8. Dispatch and follow a task
 
@@ -119,9 +119,11 @@ Tool names here come from the server's own tool list, snapshot 2026-12-01. The p
 ### 9. Build and publish an interface
 
 1. `interfaces_create` on the agent, then `interfaces_set_access` with a dry run to say who can open it.
-2. Build in a conversation: `tasks_create` with `interface_id`. Or edit source: `interface_source_get`, `interfaces_upload_source`, then `interfaces_rebuild`.
-3. Poll `operations_get` until the build succeeds; `interfaces_preview` serves the draft to people who can edit the agent.
-4. After the user confirms, `interfaces_publish` with the `build_id` and the interface's exact name. `interfaces_rollback` returns to an earlier release.
+2. Build one of two ways, each with its own id to poll:
+   - In a conversation: `tasks_create` with `interface_id` returns a task. Poll `tasks_get`, then read `interfaces_get` with that `task_id` for what the conversation produced. Find the succeeded build's `build_id` with `interface_history_list`, kind `builds`.
+   - From source: `interface_source_get`, `interfaces_upload_source`, then `interfaces_rebuild`, which returns an `operation_id`. Poll `operations_get` until it succeeds; a succeeded build names its `build_id`.
+3. `interfaces_preview` serves a build conversation's draft to people who can edit the agent.
+4. After the user confirms, `interfaces_publish` with that `build_id` and the interface's exact name; it returns an operation to poll with `operations_get`. `interfaces_rollback` returns to an earlier release.
 5. Audience rules and what a dashboard can do: `brainbase-interfaces`.
 
 ## Limits, gotchas and errors

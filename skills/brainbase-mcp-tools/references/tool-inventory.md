@@ -217,7 +217,7 @@ An agent can be a member of one orchestration at a time. Pick members whose `orc
 | `schedules_test` | Fires one saved schedule now. `trigger_id` is the schedule's persisted `id` from `orchestrations_get`, not its `node_id`. | rev, bill |
 | `webhooks_upsert` | Adds or changes one webhook trigger by `node_id` (`is_active`, `public`, `edges`). A new trigger starts inactive with its URL closed. Opening the URL, or switching on or adding an agent to a trigger whose URL is open, needs `confirm_public`. No tool returns the URL; the person reads it in the console. | rev, confirm for public |
 | `webhooks_remove` | Removes one webhook trigger; its URL stops working. Send `confirm_node_id`. | rev, confirm |
-| `webhooks_fire` | Fires one active webhook trigger now with an optional `payload`. Repeating a key within 24 hours starts nothing new. Find the runs with `tasks_list` for each agent in `dispatched_agent_ids`. | key, bill |
+| `webhooks_fire` | Fires one active webhook trigger now with an optional `payload`; an inactive trigger is refused. Repeating a key within 24 hours starts nothing new. Find the runs with `tasks_list` for each agent in `dispatched_agent_ids`. | key, bill |
 | `app_trigger_catalog_search` | Finds an app event that can start an orchestration's agents, by words in `q` or by `app`; `trigger_key` reads one trigger's props. | |
 | `app_triggers_list` | Lists an orchestration's app triggers; with `trigger_id`, what one fired and any dispatch error. | |
 | `app_triggers_upsert` | Adds an app trigger (`trigger_key`, `configured_props`, `edges`, `account_id`), or with `trigger_id` switches its `state` off, to test, or live. With no account for the app it adds nothing and returns `account_required` with a single-use link. Adding is not idempotent: after an unconfirmed add, read `app_triggers_list`. | bill when live |
@@ -300,7 +300,7 @@ Text only. A file that is too large or not text needs the `brainbase` CLI; the r
 | `interfaces_rollback` | Makes an earlier release live again as a new release. Send `release_id` and `confirm_name`. | key, confirm |
 | `operations_get` | Polls a build, publish, or generation by `operation_id` until `succeeded` or `failed`. | |
 
-To build in a conversation, call `tasks_create` with `interface_id`, then read `interfaces_get` with that `task_id`.
+To build in a conversation, call `tasks_create` with `interface_id`, poll the task with `tasks_get`, then read `interfaces_get` with that `task_id`. A conversation returns no `operation_id`; find its succeeded build with `interface_history_list`, kind `builds`.
 
 ## Designs
 
