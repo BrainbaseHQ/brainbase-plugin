@@ -5,7 +5,8 @@ Source: https://docs.brainbaselabs.com/docs/agent/instructions · /docs/agent/pl
 /api/agents/pin-agent-version · /api/agents/unpin-agent · /api/tasks/create-task · /cli/commands/task ·
 changelog 2026-05-29 "Custom Modes", 2026-08-21 "Agent Version Timeline and Diffs",
 2026-08-28 "Pin an Agent to a Specific Version", 2026-10-30 "Developer Updates"
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 ## Contents
 
@@ -116,7 +117,7 @@ the pin moves or is removed, while edits keep saving as new versions; running ta
 Console: Versions page → choose version → **Pin** → confirm; the Version tile reads "Pinned"; **Unpin** to
 return to latest. API: `PUT /v2/agents/{agent_id}/pin` `{"version_id", "expected_version_id"?}` (`409
 pin_changed`), `DELETE /v2/agents/{agent_id}/pin?expected_version_id=` (`409 pin_changed` / `not_pinned`).
-CLI: `brainbase agent versions list|show|diff|label|restore --dry-run|pin|unpin` (changelog 2026-10-30;
+CLI: `brainbase agent version list|get|diff|label|restore --dry-run|pin|unpin` (changelog 2026-10-30;
 from CLI v0.53.0 pin/unpin conflict if someone moved the pin).
 
 | Frozen by the pin | Always current |

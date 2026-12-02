@@ -3,7 +3,8 @@ name: brainbase-skills
 description: >-
   Skills on the Brainbase platform: portable SKILL.md packages an agent installs
   from the Brainbase registry, GitHub or git; `brainbase skill
-  add|list|update|remove|search|info|publish`; the `skills:` list in
+  add|list|update|remove|search|info|publish` and `brainbase agent skill
+  install|list|uninstall`; the `skills:` list in
   `brainbase.agent.yaml` and the `skills` field of the agents API
   (`registry:creator/slug@1.2.3`); where installed skills land on each harness;
   publishing a skill to the registry; and when to use a skill rather than
@@ -26,7 +27,7 @@ On Brainbase a **skill** is a folder with a `SKILL.md` that a harness loads on d
 Skills reach an agent three ways, and this skill covers all of them:
 
 - **Console.** The agent's Skills area, where you search the available list and install a skill on the agent.
-- **CLI.** `brainbase skill add <source>` installs a skill into the harness folder you are in (from GitHub, a git URL, the **Brainbase registry** or a local path), and `brainbase skill publish` sends your own `SKILL.md` folder to the registry. The committed manifest `brainbase.agent.yaml` lists an agent's skills under `skills:`, resolved when the agent is pulled.
+- **CLI.** `brainbase skill add <source>` installs a skill into the harness folder you are in (from GitHub, a git URL or the **Brainbase registry**), `brainbase agent skill install <creator/slug[@version]>` installs a registry skill on the cloud agent, and `brainbase skill publish` sends your own `SKILL.md` folder to the registry. The committed manifest `brainbase.agent.yaml` lists an agent's skills under `skills:`, resolved when the agent is pulled.
 - **API.** `POST /v2/agents` and `PATCH /v2/agents/{agent_id}` take a `skills` array of `{ "source": "registry:creator/slug[@version]" }`.
 
 The registry addresses skills as `creator/slug` with exact `MAJOR.MINOR.PATCH` versions. Registry traffic goes to the registry host (`https://api.v1.brainbaselabs.com` by default, override `BRAINBASE_REGISTRY_URL`), separate from the `/v2/cli` control plane.
@@ -40,8 +41,8 @@ The docs mirror this skill was written from is a snapshot (2026-11-03). Fetch th
 - **Exact versions only.** `@1.4.0` works; a range such as `@^2.0` is rejected by every command that reads the manifest (`agent push`, `agent pull`, `agent create`, `agent unpack`, `sync`) with a non-zero exit. Omit the version to track the latest.
 - **Destructive CLI verbs ask first.** `skill remove`, and `skill add` when it would overwrite an existing skill, prompt in a terminal and refuse without `--yes` when there is none. Confirm with the user before removing a skill or overwriting one.
 - **Publishing is public-facing.** `skill publish` makes a `SKILL.md` folder available under `creator/slug` with a visibility of `public`, `unlisted` or `private`. Confirm the name, version and visibility with the user before publishing; a published version cannot be un-published through anything the docs describe.
-- **A manifest push replaces the agent's component list.** `PUT /v2/cli/agents/{agent_id}/manifest` (what `agent push` calls) is a whole-manifest replacement: components absent from the manifest are unlinked or archived. Run `brainbase agent status` and read what will change before pushing a `skills:` edit.
-- **An agent-version pin does not freeze skill contents; a source-string pin does.** `brainbase agent versions pin` or `task create --version` freezes *which* skills are installed, and each task then installs those skills at their current contents. Pinning the registry version in the source string (`registry:creator/slug@1.4.0`) freezes the contents too: an exact pin always installs that published version.
+- **A push removes a skill only when you delete it from the manifest.** `brainbase agent push` uploads what changed in the folder since its last pull and keeps what the cloud has that the folder never pulled; it stops on a conflict unless `--force`, which overwrites the cloud with the local copy. Run `brainbase agent status` and read what will change before pushing a `skills:` edit.
+- **An agent-version pin does not freeze skill contents; a source-string pin does.** `brainbase agent version pin` or `task create --version` freezes *which* skills are installed, and each task then installs those skills at their current contents. Pinning the registry version in the source string (`registry:creator/slug@1.4.0`) freezes the contents too: an exact pin always installs that published version.
 - **Credits and secrets.** The docs describe no charge for installing, updating or publishing a skill; the tasks that use them spend credits as usual (`brainbase-payments`). Never put a token in a skill folder you publish; `bbpat_…` and `bb_live_…` values belong in `BRAINBASE_TOKEN` or agent secrets.
 - Brainbase MCP coverage: tools. `skills_search`, `skills_get`, `skills_attach` and `skills_detach` work on registry skills for a cloud agent from an MCP client. Publishing, local skill upload and installing into a local harness have no MCP tool; use `brainbase skill …`, which needs a shell. Tools and write rules: `brainbase-mcp-tools`.
 
@@ -57,7 +58,7 @@ The docs mirror this skill was written from is a snapshot (2026-11-03). Fetch th
 | Harness | The coding agent the CLI installs into; decides where a skill lands. | `--harness <id>`, `harness:` in the manifest |
 | Scope | `global` or `project`: whether the skill lands in the harness's home-directory root or the current folder. | `--scope <s>` on `skill add`, `agent pull`, `agent unpack`, `sync` |
 | Template | A versioned bundle of components (skills among them) packed from a working agent. | `brainbase template …`, see `brainbase-cli` |
-| Version (agent) | Snapshot of the agent's definition including which skills are installed. | Versions page, `agent versions pin`, `task create --version` |
+| Version (agent) | Snapshot of the agent's definition including which skills are installed. | Versions page, `agent version pin`, `task create --version` |
 
 ### Skill, instruction or playbook?
 
@@ -81,6 +82,8 @@ Console (fetch https://docs.brainbaselabs.com/docs/agent/skills for the current 
 2. Search for a skill or choose one from the available list.
 3. Install the skill on the agent.
 
+CLI, straight onto the cloud agent: `brainbase agent skill install acme/pdf-extract@1.2.0` (without a version it installs the latest one published, and pins it), `brainbase agent skill list`, and `brainbase agent skill uninstall acme/pdf-extract` (asks first; `--yes` without a terminal). Each takes `--agent <id|name>`.
+
 Manifest and CLI (the agent folder must be linked; see `brainbase-cli`):
 
 1. Add an entry to `skills:` in `brainbase.agent.yaml`:
@@ -90,7 +93,7 @@ Manifest and CLI (the agent folder must be linked; see `brainbase-cli`):
      - source: registry:acme/pdf-extract            # tracks latest
      - source: ./skills/local-linter                # local folder, relative to the manifest
    ```
-2. `brainbase agent status` to see the drift, then `brainbase agent push`. Push sends the whole component list; an unpinned registry skill resolves to the latest published version on each push (changelog, 2026-06-12: Developer Updates).
+2. `brainbase agent status` to see the drift, then `brainbase agent push`. Push uploads what changed since the last pull; an unpinned registry skill resolves to the latest published version on each push (changelog, 2026-06-12: Developer Updates).
 3. `brainbase agent pull` later resolves the list again and lays each skill into the harness path for the folder's harness and scope.
 
 API:
@@ -125,6 +128,8 @@ brainbase skill update <slug>   # re-fetch from the recorded source; exit 1 if <
 brainbase skill remove <slug>   # uninstall; exit 0 even when nothing was installed; needs --yes with no terminal
 ```
 
+`update` and `remove` take `--harness <id>` and `--scope global|project` to pick the copy; `skill list --json` prints one entry per skill with its `harness`, `scope`, `dir` and `source`.
+
 `update` on a pinned source re-fetches that pin; change the pin by re-adding with a new source string. In a linked agent folder, `brainbase sync` also brings down skills a teammate changed in the cloud while keeping local edits.
 
 ### 4. Find a skill in the registry
@@ -150,13 +155,13 @@ brainbase skill info acme/pdf-extract
    ```
 4. Published skills can be attached to agents and appear in the console (changelog, 2026-06-04: Developer Updates). Verify with `brainbase skill info acme/pdf-extract`.
 
-`publish` calls `GET /orgs` on the control plane (no scope) and then the registry. The docs do not state which PAT scope the registry's publish endpoint checks; use the CLI default `read,publish` for CI tokens. `--category` is accepted by `search` but ignored by `publish`.
+`publish` calls `GET /orgs` on the control plane (no scope) and then the registry. The docs do not state which PAT scope the registry's publish endpoint checks; use the CLI default `read,publish` for CI tokens. `publish` has no `--category` flag; `search` does.
 
 ### 6. Pin, unpin or move a skill version on an agent
 
 1. Edit the source string in `skills:`: add `@1.4.0` to pin, change it to move, remove it to track latest.
 2. `brainbase agent status` shows the skill entry as modified; `brainbase agent push` applies it.
-3. To freeze the whole agent definition instead, use `brainbase agent versions pin <version>`; remember an agent-version pin freezes which skills are installed, not their contents; only a source-string pin freezes contents.
+3. To freeze the whole agent definition instead, use `brainbase agent version pin <version>`; remember an agent-version pin freezes which skills are installed, not their contents; only a source-string pin freezes contents.
 
 ### 7. Diagnose "the agent cannot find its skill"
 
@@ -215,5 +220,5 @@ Live pages: https://docs.brainbaselabs.com/docs/agent/skills (console), https://
 | File | Open it for |
 | --- | --- |
 | `references/registry-and-sources.md` | The `creator/slug` registry, versions and visibility, every source form the CLI accepts versus the manifest/API grammar, registry routing and credentials, what the changelog adds about the registry. |
-| `references/cli-skill-commands.md` | Every `brainbase skill` subcommand with its flags, prompts, exit codes and `--json`/non-interactive behaviour; `.brainbase.json`; where skills land on each of the ten harnesses. |
+| `references/cli-skill-commands.md` | Every `brainbase skill` subcommand and `brainbase agent skill install|list|uninstall`, with flags, prompts, exit codes and `--json`/non-interactive behaviour; `.brainbase.json`; where skills land on each of the ten harnesses. |
 | `references/manifest-and-api.md` | The manifest `skills` list field by field; how `agent pull`, `push`, `unpack` and `sync` treat skills; the `skills` field on the agents, threads and templates APIs; the control-plane manifest and revision; versions and pins; templates as the related packaging unit. |

@@ -2,7 +2,8 @@
 
 Source: https://docs.brainbaselabs.com/tutorials/wire-first-mcp-server (Erik Nguyen, Platform Engineering, May 18 2026)
 Source: https://docs.brainbaselabs.com/docs/agent/tools (remote MCP destinations)
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 The tutorial stands up a minimal MCP server, exposes one tool, and attaches it to an agent. It is dated May 2026 and predates some of the reference pages; where it differs from them, the notes below say so.
 
@@ -68,7 +69,7 @@ curl --request POST \
   }'
 ```
 
-Note: the API reference for `POST /v2/agents` documents `mcp_servers` entries as `name`, `url`, `command`, `args`, `env`, `headers`, `is_enabled`; it does not list an `auth` field. Prefer the reference shape (`headers` for a static bearer header, or OAuth authorized afterwards with `brainbase mcp connect`) and verify against the live API page. Equivalent paths: add the server on the agent's Tools page, or declare it under `mcp:` in `brainbase.agent.yaml` and run `brainbase agent push` (see `mcp-servers.md`).
+Note: the API reference for `POST /v2/agents` documents `mcp_servers` entries as `name`, `url`, `command`, `args`, `env`, `headers`, `is_enabled`; it does not list an `auth` field. Prefer the reference shape (`headers` for a static bearer header, or OAuth authorized afterwards with `brainbase agent mcp connect`) and verify against the live API page. Equivalent paths: add the server on the agent's Tools page, or declare it under `mcp:` in `brainbase.agent.yaml` and run `brainbase agent push` (see `mcp-servers.md`).
 
 ## 4. Lock down permissions
 
@@ -97,4 +98,4 @@ The tutorial says scopes are assigned per agent in the Dashboard or via `POST /v
 | Kafka starts before a tool is available | Kafka waits up to 2 seconds for MCP servers at startup, then starts with the tools already available. Servers still connecting get up to 30 seconds total including tool discovery; their tools become available on a later model turn in the same session. A server that misses the deadline is reported as failed and not retried automatically. Other runtimes have their own startup behavior. |
 | Tool returns but the agent does not use it | Make the tool's `description` more concrete; the agent uses that string to decide whether to call it. |
 
-Verify after attaching: `brainbase mcp list` (authorization state) and `brainbase mcp check` (reachability from the sandbox), or the live health shown on the agent's Tools page and per-run task detail.
+Verify after attaching: `brainbase agent mcp list` (authorization state) and `brainbase mcp check` (reachability from the sandbox), or the live health shown on the agent's Tools page and per-run task detail.

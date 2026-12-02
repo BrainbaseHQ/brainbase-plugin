@@ -8,7 +8,8 @@ Source: https://docs.brainbaselabs.com/docs/monitoring/benchmarks (Benchmarks an
 Source: https://docs.brainbaselabs.com/docs/monitoring/tasks (Evals in the Tasks view)
 Source: https://app.brainbaselabs.com/changelog (entries dated 2026-06-18 through 2026-10-30 that mention evals or judges)
 Source: https://brainbaselabs.com/pricing (Evals and benchmarks block)
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 Contents
 
@@ -33,7 +34,7 @@ Three places hold the same definitions:
 | Place | What you do there |
 | --- | --- |
 | Console, the agent's Evaluations area | 1. Open the agent's Evaluations area. 2. Add the behavior you want to check and the scoring criteria. 3. Enable the evaluation and review results on completed tasks. |
-| `brainbase.agent.yaml`, the `evals` list | Edit the block and run `brainbase agent push`. The list is authoritative: push sends the whole list, and removing an eval from the file archives it in the cloud. Push names what it will archive and refuses if the cloud holds an eval you have not pulled. Read verdicts with `brainbase agent eval runs`. See `manifest-and-cli.md`. |
+| `brainbase.agent.yaml`, the `evals` list | Edit the block and run `brainbase agent push`. The list is authoritative: push sends the whole list, and removing an eval from the file archives it in the cloud. Push names what it will archive and refuses if the cloud holds an eval you have not pulled. Read verdicts with `brainbase agent evaluation run list`. See `manifest-and-cli.md`. |
 | REST API, `/v2/agents/{agent_id}/evals` and `/v2/agents/{agent_id}/eval-runs` | Create, read, update, delete definitions and list verdicts. See `api.md`. |
 
 Verdicts appear on completed tasks. The Tasks view can filter by eval result, and a task's detail shows "Evals: Performance and classification of a task against set criteria". The transcript's turn detail view has an evals panel (changelog, 2026-07-24: Fixes and Improvements, a scrolling fix). `brainbase task get <task-id>` prints an `EVAL VERDICTS` block.

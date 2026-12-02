@@ -1,7 +1,8 @@
 # Organizations, projects, members and roles
 
 Source: docs.brainbaselabs.com/cli/commands/team, /cli/commands/member, /cli/commands/orchestration, /cli/reference/control-plane-api (Organizations and teams), /api/scope/list-teams, /api/scope/list-groups, /api/agents/create-agent, /api/orchestrations/list-orchestrations, /api/machines/delete-machine, /docs/agent/integrations, /docs/interfaces, /docs/monitoring/benchmarks, /docs/monitoring/evaluations, /docs/orchestrations/secrets, /docs/bring-your-own-bedrock, /docs/quickstart, /docs/migrating-to-new-platform, /site/pricing; changelog entries named inline.
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 ## Contents
 
@@ -38,7 +39,7 @@ Read "project", "team" (CLI) and "group" (API, changelog) as one object unless t
 | `member` | Sees and acts only on agents, workflows, playbooks, skills, connectors and tasks in the projects they were added to (changelog 2026-08-26). The old **Viewer** role was retired on 2026-08-26; existing Viewers and pending invitations became Members. |
 | Admin manager | A flag on an admin, not a fourth role: lets that admin change the role of or remove other admins. |
 
-`GET /v2/cli/orgs` returns every organization the caller belongs to "with the caller's `role` in each"; `brainbase member ls --json` returns each person's `role`. The docs do not list the exact string values beyond `owner`, `admin` and `member` as shown in the `member ls` sample output (`admin`, `member`).
+`GET /v2/cli/orgs` returns every organization the caller belongs to "with the caller's `role` in each"; `brainbase member list --json` returns each person's `role`. The docs do not list the exact string values beyond `owner`, `admin` and `member` as shown in the `member list` sample output (`admin`, `member`).
 
 ## 3. Agent managers and other "owner" words
 
@@ -55,7 +56,7 @@ Read "project", "team" (CLI) and "group" (API, changelog) as one object unless t
 |---|---|---|
 | Invite, change role, edit project access | Owners and admins (console Members page) | changelog 2026-08-26, 2026-09-25 |
 | Change or remove other admins | Owner, or an admin with Admin manager | changelog 2026-10-02 |
-| Create a team/project | Web app; the CLI only offers "+ Create a new team" inside `brainbase agent create`'s picker (`POST /v2/cli/orgs/{org_id}/teams`, `publish`) | team command, control-plane API |
+| Create, rename or delete a team/project | Web app, or owners and admins with `brainbase team create [name]`, `brainbase team update <team>` and `brainbase team delete <team>` (`POST /v2/cli/orgs/{org_id}/teams` needs `publish`) | team command, control-plane API |
 | Create an agent in a group via API | Caller must already be a member of that group (`POST /v2/agents` `group_id`) | create-agent |
 | See an agent, its tasks, playbooks, skills, connectors | Owners/admins everywhere; members in their projects | changelog 2026-08-26 |
 | Change an agent's model and preferences | Any member of the agent's team (not only the creator) | changelog 2026-07-18 |
@@ -84,7 +85,7 @@ Read "project", "team" (CLI) and "group" (API, changelog) as one object unless t
 
 ## 5. Visibility rules
 
-- `brainbase member ls` and `GET /v2/cli/orgs/{org_id}/members` list what the web app's member list shows: "owners and admins see everyone; anyone else sees the owners, the admins, themselves, and the members who share a team with them", and each person's teams are limited to the caller's own. `email` is `null` for a member whose sign-in account no longer exists. Sorted by role in the console (changelog 2026-09-25).
+- `brainbase member list` and `GET /v2/cli/orgs/{org_id}/members` list what the web app's member list shows: "owners and admins see everyone; anyone else sees the owners, the admins, themselves, and the members who share a team with them", and each person's teams are limited to the caller's own. `email` is `null` for a member whose sign-in account no longer exists. Sorted by role in the console (changelog 2026-09-25).
 - `GET /v2/cli/orgs/{org_id}/teams/{team_id}/agents` returns everything granted to the team, including agents owned by other members, newest grant first; "Group membership is checked on top of organization membership, so an organization member cannot enumerate a team they do not belong to."
 - `GET /v2/groups?team_id=` returns every group for org owners/admins and membership groups for everyone else; `team_id` is required because orchestrations and agent grants need a team context.
 - `GET /v2/orchestrations` requires `group_id`; "the access answer is per-group anyway".
@@ -98,8 +99,11 @@ Read "project", "team" (CLI) and "group" (API, changelog) as one object unless t
 brainbase team list                               # every org you belong to, with teams and ids
 brainbase team list --org <org-id-or-slug>
 brainbase team list --json                        # [{ org, teams, error? }]
-brainbase member ls --org <org-id-or-slug>
-brainbase member ls --org <org-id-or-slug> --json # { org, members: [{ id, email, name, role, teams }] }
+brainbase member list --org <org-id-or-slug>
+brainbase member list --org <org-id-or-slug> --json # { org, members: [{ id, email, name, role, teams }] }
+brainbase team create "Customer support" --org <org-id-or-slug>   # owners and admins
+brainbase team update <team-id> --name "Support"
+brainbase team delete <team-id>                    # also deletes its orchestrations; agents are kept
 ```
 
 Sample output:
@@ -117,20 +121,23 @@ ben@example.com  Ben Lee    member  Support
 |---|---|---|
 | `team list` | `--org <id-or-slug>` | Limit to one organization |
 | `team list` | `--json` | `[{ org, teams, error? }]`; an org whose teams cannot be loaded is reported in place with `error` (on stderr under `--json`); exits non-zero only when no org could be read |
-| `member ls` | `--org <id-or-slug>` | Picked automatically when you belong to one org; otherwise required without a terminal |
-| `member ls` | `--json` | `{ org, members: [...] }` and nothing else |
+| `member list` | `--org <id-or-slug>` | Picked automatically when you belong to one org; otherwise required without a terminal |
+| `member list` | `--json` | `{ org, members: [...] }` and nothing else |
+| `team create [name]` | `--org <id-or-slug>`, `--description` (`-d`), `--icon` | Owners and admins. Asks for a name at a terminal when omitted; `--json` prints the team |
+| `team update <team>` | `--org`, `--name`, `--description` (`-d`), `--icon` | Pass at least one; an empty `--description` clears it |
+| `team delete <team>` | `--org` | Deletes the team and every orchestration in it; its agents are kept, only taken out of the team. Asks you to type the name; `--yes` skips that and is required without a terminal. `--json`: `{ id, deleted, orchestrations_deleted }` |
 
-Aliases: `brainbase teams list`, `brainbase member list`, `brainbase members ls`. Both commands are read-only. `brainbase interface access` takes the emails `member ls` shows.
+CLI 0.70.5 lists these names only (`team list`, `member list`); the older `member ls` spelling is not in its command list. `team list` and `member list` are read-only. `brainbase interface access` takes the emails `member list` shows.
 
 Control plane (`https://api.brainbaselabs.com/v2/cli`, PAT or session, no scope needed unless stated):
 
 | Endpoint | Used by | Scope |
 |---|---|---|
-| `GET /orgs` | `team list`, `agent create`, `agent list`, `orchestration create|list|add-agent`, `template publish`, `skill publish` | none |
-| `GET /orgs/{org_id}/teams` | `team list`, `agent create`, `agent list`, `orchestration create|list|add-agent` | none |
+| `GET /orgs` | `team list`, `agent create`, `agent list`, `orchestration create|list`, `orchestration agent add`, `template publish`, `skill publish` | none |
+| `GET /orgs/{org_id}/teams` | `team list`, `agent create`, `agent list`, `orchestration create|list`, `orchestration agent add` | none |
 | `POST /orgs/{org_id}/teams` | `agent create` ("+ Create a new team") | publish |
 | `GET /orgs/{org_id}/teams/{team_id}/agents` | `agent list`; `limit` default `200`, no cursor | none; resource-scoped credential refused with `credential_scope_denied` |
-| `GET /orgs/{org_id}/members` | `member ls`, email lookups of `interface create` and `interface access`; `cursor` and `limit` | none; resource-scoped credential refused with `credential_scope_denied` |
+| `GET /orgs/{org_id}/members` | `member list`, email lookups of `interface create` and `interface access`; `cursor` and `limit` | none; resource-scoped credential refused with `credential_scope_denied` |
 
 Public API:
 
@@ -145,7 +152,7 @@ curl 'https://api.brainbaselabs.com/v2/groups?team_id=<uuid>' -H 'Authorization:
 
 ## 7. Changing membership
 
-The docs document no CLI command or API endpoint for inviting people, changing roles or editing project access; the CLI "reads teams but does not create them". Everything below is console behaviour from the changelog:
+The docs document no CLI command or API endpoint for inviting people, changing roles or editing project access; the docs page says the CLI "reads teams but does not create them", which CLI 0.70.5's `brainbase team create|update|delete` supersedes. Everything below is console behaviour from the changelog:
 
 - 2026-08-26 "Members' Access Is Now Scoped to Their Assigned Projects": project-scoped access enforced consistently across agents, workflows, playbooks, skills, connectors and tasks; Viewer retired; owners and admins can again edit project access for a member who already has at least one project.
 - 2026-09-25 "Fixes and Improvements": removing someone from a project no longer silently re-adds them to the General group on login; admins cannot accidentally strip a member's last project; non-admin members see owners, admins and teammates who share a group, sorted by role.
@@ -164,7 +171,7 @@ On AWS Marketplace installs public self-signup stays disabled; the first user is
 - Orchestration secrets need `publish` plus group membership; shared memory follows "the orchestration's existing sharing rules, so only its group members and org admins can turn it on or access it".
 - A sandbox-scoped credential is refused on all five orchestration endpoints (`agent-scoped PATs cannot access orchestration configuration`).
 - An agent can belong to one orchestration at a time (`409` on a second).
-- `brainbase mcp connect` refuses a server inherited from an orchestration; authorize it in the web app.
+- `brainbase agent mcp connect` refuses a server inherited from an orchestration; authorize it in the web app.
 
 ## 9. SSO and plan tiers
 

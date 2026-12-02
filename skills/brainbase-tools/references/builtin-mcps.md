@@ -4,11 +4,12 @@ Source: https://docs.brainbaselabs.com/cli/reference/environment (Built-in MCP o
 Source: https://docs.brainbaselabs.com/cli/reference/agent-manifest (capabilities), https://docs.brainbaselabs.com/cli/concepts/connecting, https://docs.brainbaselabs.com/cli/commands/agent (connections, unpack), https://docs.brainbaselabs.com/cli/reference/control-plane-api
 Source: https://docs.brainbaselabs.com/docs/orchestrations/tools (composition), https://docs.brainbaselabs.com/docs/agent/github (Tools), https://docs.brainbaselabs.com/docs/agent/linear, https://docs.brainbaselabs.com/docs/agent/memory
 Source: changelog 2026-06-12 "Developer Updates"; 2026-07-17 "Developer Updates"; 2026-06-19 and 2026-07-10 "Fixes and Improvements"
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 ## Which built-ins exist and when they are installed
 
-The CLI installs built-in MCP servers alongside an agent's own MCPs when it writes harness MCP config (`agent pull`, `agent unpack`, `sync`, first install). Orchestration is always installed; memory and browser are on unless the agent turns them off; Slack, meeting, GitHub and Linear appear only while the agent has that connection active. Run `brainbase agent connections` to see which connections are live. The same six capability flags decide what `unpack` lays into the harness.
+The CLI installs built-in MCP servers alongside an agent's own MCPs when it writes harness MCP config (`agent pull`, `agent unpack`, `sync`, first install). Orchestration is always installed; memory and browser are on unless the agent turns them off; Slack, meeting, GitHub and Linear appear only while the agent has that connection active. Run `brainbase agent connection list` to see which connections are live. The same six capability flags decide what `unpack` lays into the harness.
 
 | Built-in | Installed when | Default host | Override variable |
 | --- | --- | --- | --- |
@@ -22,7 +23,7 @@ The CLI installs built-in MCP servers alongside an agent's own MCPs when it writ
 
 The orchestration MCP exposes one `create_task_for_<recipient>` tool per outgoing edge. Changelog 2026-06-19: orchestration connections can expose multiple dispatch tools to the source agent and run in both directions; 2026-07-10: "Send a message" is the first tool listed for a new connection and messaging tools are enabled by default. For edges and triggers, open `brainbase-orchestration`.
 
-Names used by composition (docs/orchestrations/tools): `brainbase-linear` (reserved; always wins over any same-named row), `brainbase_meeting` and `brainbase_github` (optional built-ins that an enabled agent-owned server of the same name wins over). These synthesized built-ins do not appear in `brainbase mcp list`. `brainbase-apps` (integrations) is a separate reserved name that Brainbase adds per enabled turn rather than through the CLI; see `integrations.md`.
+Names used by composition (docs/orchestrations/tools): `brainbase-linear` (reserved; always wins over any same-named row), `brainbase_meeting` and `brainbase_github` (optional built-ins that an enabled agent-owned server of the same name wins over). These synthesized built-ins do not appear in `brainbase agent mcp list`. `brainbase-apps` (integrations) is a separate reserved name that Brainbase adds per enabled turn rather than through the CLI; see `integrations.md`.
 
 ## URL overrides and the token warning
 
@@ -45,7 +46,7 @@ Every built-in MCP entry authenticates as `Authorization: Bearer ${BRAINBASE_TOK
 | `capabilities.github` | Read-only connection state | off | `brainbase agent connect github` |
 | `capabilities.linear` | Read-only connection state | off | `brainbase agent connect linear`; while on, `unpack` installs the built-in Linear MCP server |
 
-The read-only four report whether an active install exists; no value written there can conjure one. `agent pull` refreshes them, and `agent push` refuses if what is on disk disagrees with the live connection (pull first). They stay in the file because `unpack` runs offline inside a sandbox. The control plane's `PUT /v2/cli/agents/{agent_id}` takes `memory_enabled` and `browser_enabled`; the integration flags are not writable there. After connecting or disconnecting a surface, run `brainbase agent pull` to pick up or drop the matching built-in locally. `brainbase agent connections` reads installation records directly (it covers `chat` and `phone`, which have no capability flag, and omits `memory` and `browser`, which are not integrations).
+The read-only four report whether an active install exists; no value written there can conjure one. `agent pull` refreshes them, and `agent push` refuses if what is on disk disagrees with the live connection (pull first). They stay in the file because `unpack` runs offline inside a sandbox. The control plane's `PUT /v2/cli/agents/{agent_id}` takes `memory_enabled` and `browser_enabled`; the integration flags are not writable there. After connecting or disconnecting a surface, run `brainbase agent pull` to pick up or drop the matching built-in locally. `brainbase agent connection list` reads installation records directly (it covers `chat` and `phone`, which have no capability flag, and omits `memory` and `browser`, which are not integrations).
 
 Agent versions and pins: memory/browser toggles and Slack/GitHub/meeting connections are operational state, not part of a pinned version (docs/agent/versions; changelog 2026-08-28).
 

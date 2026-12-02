@@ -4,12 +4,15 @@ Source: https://docs.brainbaselabs.com/docs/monitoring/benchmarks (every benchma
 https://docs.brainbaselabs.com/api/authentication, https://docs.brainbaselabs.com/cli/reference/pat-scopes,
 https://docs.brainbaselabs.com/api/tasks/get-task, https://docs.brainbaselabs.com/cli/commands/task,
 https://docs.brainbaselabs.com/cli/commands/agent, https://docs.brainbaselabs.com/cli/reference/exit-codes
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 The Benchmarks page names these routes in prose; there is no generated API reference section for
 benchmarks in the docs, so request and response bodies, pagination and benchmark-specific error
 codes are not published. Everything below is what the docs state. Where a route or field is not
-given, this file says so rather than guessing.
+given, this file says so rather than guessing. The CLI section comes from the CLI's own command list.
+
+Contents: Base URL and authentication · Documented routes · Import behaviour · `brainbase benchmark` commands · Example calls · Credentials and permissions · Benchmark traces on other objects
 
 ## Base URL and authentication
 
@@ -49,8 +52,37 @@ The docs describe how imports behave through the API but do not give the routes 
 
 Also undocumented as routes: creating an empty benchmark, saving a version, planning and
 starting a run, cancelling a run, archiving and restoring a benchmark. The console does all of
-these; the changelog says the CLI covers the full lifecycle too. Read the live API reference or
-run `brainbase benchmark --help` before scripting them, and do not invent paths.
+these, and so does the CLI (the `brainbase benchmark` commands below). Read the live API
+reference before scripting the routes, and do not invent paths.
+
+## `brainbase benchmark` commands
+
+From the CLI's own command list (0.70.5). Each command takes `--agent`/`-a <id|name>` (default
+`BB_AGENT`, the linked folder, `brainbase agent use`, else a picker) and `--jsonl` beside
+`--json`. `<benchmark>` is a benchmark id from `brainbase benchmark list`.
+
+| Command | What it does |
+| --- | --- |
+| `benchmark init [directory]` | Scaffolds `benchmark.yaml` and one example case offline (default `./benchmark`; `--name`, `--case-key`). |
+| `benchmark validate [path]` | Checks a folder, a manifest file or stdin (`-`) the way the server will, offline. |
+| `benchmark create [path]` | Uploads the manifest as a new, unpublished draft (`--idempotency-key`). A benchmark with bundled files is imported instead. |
+| `benchmark import <kind> [source]` | Creates a benchmark and publishes its first revision. Kinds: `manifest <path\|->`, `csv <path\|->` (`--mapping`, `--metadata`, `--environment`, `--evaluators`, `--primary-evaluator`), `bundle <path\|->`, `hf` (`--dataset <owner/name>`, `--config`, `--split`, `--dataset-revision`, `--offset`, `--limit` 1–10000 default 100, `--preview` to show without importing). |
+| `benchmark list` / `benchmark get <benchmark>` | List the agent's benchmarks (`--archived`, `--limit`, `--cursor`, `--all`); show one, with the draft manifest in `--json`. |
+| `benchmark pull <benchmark>` / `benchmark push <benchmark> [path]` | Download the draft (or `--revision <revision-id>`) into a folder (`--output`); replace the draft from a folder or manifest (`--expected-version <n>` required; bundled files cannot change). |
+| `benchmark publish <benchmark>` | Freezes the draft as the next numbered revision (`--expected-version <n>` required). |
+| `benchmark revision list <benchmark>` | Published revisions, newest first (`--limit`, `--before-revision`, `--all`). |
+| `benchmark export <benchmark>` | Writes the draft or a `--revision` as `--format yaml\|json\|bundle` (`--output`, `--force`). |
+| `benchmark archive <benchmark>` / `benchmark restore <benchmark>` | Hide it and stop new runs, or bring it back; both ask first and need `--expected-version <n>`. |
+| `benchmark run plan <benchmark>` | Prints the trials a run would hold and their cost bound without starting it (`--revision <revision-id>` required; `--variant <key\|key=model\|json>`, `--case`, `--repetitions` 1–10, `--concurrency` 1–50, `--label`, `--change-note`, `--comparison-origin-target`, `--runtime-release`, `--idempotency-key`). A plan expires. |
+| `benchmark run start <plan>` | Starts the run a plan describes. Asks first; billable. |
+| `benchmark run <benchmark>` | Plans and starts a run of the latest published revision (or `--revision`), with the plan flags plus `--watch` and `--interval-ms`. Asks first; `--yes` starts without asking. |
+| `benchmark run watch\|get\|list` | Follow a run until it finishes (exit 1 when it fails, is cancelled or pauses; Ctrl-C exits 130 and the run keeps going), show one, or list runs (`[benchmark]`, `--status`, `--state running\|finished\|stopped`, `--revision`, `--q`). |
+| `benchmark run cancel\|resume <run>` / `benchmark run retry <run> --trial <trial-id>` | Cancel, resume a paused run, or retry selected failed trials. |
+| `benchmark result get <run>` / `benchmark result export <run>` | Per-target trials passed and failed, pass rate and score (`--baseline-target <target-id>`); or save every case, attempt and evaluator result as a zip (`--output`, `--force`, `--include-billing-receipts`). |
+| `benchmark diagnosis list <run>` | One row per case and repetition: outcome, score and why. |
+| `benchmark attempt get\|stop <run> <attempt>` / `benchmark artifact list <run> <attempt>` | One attempt's status, evaluator results and artifacts; stop one attempt; list what it kept. |
+| `benchmark baseline get <benchmark>` / `baseline set <benchmark> <target-key> <target-id>` / `baseline clear <benchmark> <target-key>` | Read, pin or unpin the run each target is compared against. |
+| `benchmark history get <benchmark>` | Each target's latest score, the change since the run before, and its baseline. |
 
 ## Example calls
 
@@ -119,4 +151,4 @@ configuration` (a `bb_live_…` agent task key on a write). `brainbase token cre
 | Task and thread records (`GET /v2/tasks/{task_id}`, `GET /v2/threads/{thread_id}`, list/create/update/interrupt responses) | Carry a `benchmark_attempt_id` (uuid) field. The docs show the field in response examples and do not describe it further. Benchmark tasks stay separate from the agent's regular task history. |
 | Task metadata | Keys matching `brainbase_benchmark_*` belong to Brainbase. `brainbase task update --metadata` / `--unset-metadata` refuse them with the key named and change nothing. Under strict admission the API also reserves keys starting `brainbase_`, `_` or `orchestration_` for person credentials, and reserved keys stay rejected for everyone. |
 | `brainbase agent delete` | An agent with a benchmark run in progress is refused outright. Stop the run first. |
-| CLI exit codes | `benchmark run --watch` and `benchmark run watch` exit `130` on Ctrl-C; the benchmark run keeps going on the server. No `benchmark` command reference page exists and the command index does not list the group. |
+| CLI exit codes | `benchmark run --watch` and `benchmark run watch` exit `130` on Ctrl-C; the benchmark run keeps going on the server. The command reference is https://docs.brainbaselabs.com/cli/commands/benchmark. |

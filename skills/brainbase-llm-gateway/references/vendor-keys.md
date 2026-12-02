@@ -1,7 +1,8 @@
 # Bring your own vendor key: Cursor, Factory and Qoder
 
 Source: https://docs.brainbaselabs.com/docs/harnesses (Cursor, Factory, and Qoder keys), https://docs.brainbaselabs.com/docs/models (Default model), https://docs.brainbaselabs.com/docs/agent/secrets, https://docs.brainbaselabs.com/cli/commands/agent (create), /cli/reference/agent-manifest (`default_model`), /cli/commands/task (update), https://docs.brainbaselabs.com/docs/monitoring/benchmarks, changelog 2026-07-09 "Bring Your Own Key For Cursor, Factory, and Qoder Agents", 2026-07-15 "Choose Your Coding Agent Runtime", 2026-10-30 "Developer Updates".
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 ## How these harnesses differ
 
@@ -32,7 +33,7 @@ Changelog 2026-07-09 labels the console fields `CURSOR_API_KEY`, `FACTORY_API_KE
 | Console, new-agent form or runtime switcher | Picking Cursor, Factory or Qoder exposes an inline API key field with a "✓ already set" note when the key is saved (changelog 2026-07-09). |
 | Console, agent Secrets page | Open the agent's Secrets area, **Add secret**, enter the key name and value, save. Saved values are never shown again. |
 | Console, chat or /dev composer | The composer checks for the required key before starting a run; if missing, a key dialog opens, saves the typed key and resumes the pending message. If the key is removed mid-thread, the next send reopens the dialog with the draft preserved. |
-| CLI | Put `CURSOR_API_KEY=...` in the gitignored `.brainbase/secrets.env`, then `brainbase agent push` (secrets sync to the cloud). Never in `brainbase.agent.yaml`. |
+| CLI | Put `CURSOR_API_KEY=...` in the gitignored `.brainbase/secrets.env`, then `brainbase agent push` (secrets sync to the cloud), or `brainbase agent secret set CURSOR_API_KEY` (the value is asked for hidden, or piped with `--value-stdin`). Never in `brainbase.agent.yaml`. |
 | API | `secrets` object on `POST /v2/agents` or `PATCH /v2/agents/{agent_id}`; `agent.secrets` inline on `POST /v2/threads`. |
 | Orchestration | An orchestration-level secret is inherited by member agents; an agent-level secret of the same name overrides it (`brainbase-orchestration`). |
 

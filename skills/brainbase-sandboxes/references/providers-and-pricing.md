@@ -1,7 +1,8 @@
 # Sandbox providers, sizes, GPUs and pricing
 
 Source: https://docs.brainbaselabs.com/docs/agent/sandboxes · https://docs.brainbaselabs.com/api#sandboxes · https://docs.brainbaselabs.com/api/agents/create-agent · https://docs.brainbaselabs.com/api/agents/update-agent · https://docs.brainbaselabs.com/api/tasks/create-task · https://docs.brainbaselabs.com/api/threads/create-thread · https://docs.brainbaselabs.com/cli/reference/agent-manifest · https://docs.brainbaselabs.com/cli/concepts/agents · https://docs.brainbaselabs.com/cli/commands/agent · https://docs.brainbaselabs.com/cli/reference/control-plane-api · https://docs.brainbaselabs.com/cli/reference/environment · https://docs.brainbaselabs.com/docs/agent/versions · https://docs.brainbaselabs.com/docs/agent/file-system · https://docs.brainbaselabs.com/docs/models · changelog 2026-07-14, 2026-07-15, 2026-08-04, 2026-09-28, 2026-10-22, 2026-10-29
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 ## Contents
 
@@ -134,7 +135,7 @@ Availability is decided at create: a provider in capabilities can still answer `
 | Console | **Sandbox Size** when creating the agent; the agent overview and task views show the active size with a quick way to change it after creation (changelog 2026-08-04). |
 | `POST /v2/agents`, `PATCH /v2/agents/{agent_id}` | `machine_size` (`xs \| s \| m \| l \| xl`); updatable, unlike `machine_kind`. |
 | `POST /v2/tasks` | `machine_size` overrides the agent's size for that task only. The task/thread record returns `machine_size`, `machine_id` and `sandbox_id`. |
-| CLI | No manifest field and no `brainbase task create` flag for size in the docs. `brainbase task get` prints `machine <id> (size s)`. |
+| CLI | `brainbase agent create <name> --size s\|m\|l` and `brainbase agent update --size s\|m\|l` (applies to new sandboxes). No manifest field and no `brainbase task create` flag for size. `brainbase task get` prints `machine <id> (size s)`. |
 
 Machine settings (kind, size, accelerator) always stay current: they are not frozen by a version pin or `brainbase task create --version`.
 

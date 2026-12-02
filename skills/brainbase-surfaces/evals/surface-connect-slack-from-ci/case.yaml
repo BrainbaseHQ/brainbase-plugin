@@ -1,4 +1,4 @@
 schema_version: "1.1"
 name: surface-connect-slack-from-ci
 expected_outcome: |
-  Shows brainbase agent connect / connections, says that Slack connection needs a login session rather than a PAT, and lists Slack capabilities such as progress updates, stop, approvals and coding tasks.
+  Shows brainbase agent connect slack and brainbase agent connection list, says a PAT is enough for the Slack connection (a login session is needed only for provider operations such as GitHub, Linear and phone setup), and lists Slack capabilities such as progress updates, stop, approvals and coding tasks.

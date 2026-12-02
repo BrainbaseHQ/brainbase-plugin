@@ -1,23 +1,24 @@
 # Chat surface
 
 Source: https://docs.brainbaselabs.com/docs/agent/surfaces, /docs/quickstart (Chat with your agent), /docs/agent-lifecycle/deploying, /docs/monitoring/tasks (steer a running task, chat attachments, task files), /cli/commands/agent (connect, disconnect, surface), /cli/reference/control-plane-api (Surfaces), /docs/harnesses; changelog 2026-06-16, 2026-06-19, 2026-09-16, 2026-10-09
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 Contents: what chat is · turning it on and off · settings · chatting and steering · attachments and files · mobile · choosing a surface when deploying
 
 ## What chat is
 
-Chat lets users start direct conversations with the agent in the Brainbase web app. It is the first surface to use: the quickstart's third step is to start a chat, give the agent a real task, and watch whether it follows the instructions, uses the playbook, and asks for missing information instead of guessing. Chats are tasks: the Tasks view lets you start new chats, add follow-ups to open tasks, and review the timeline, messages, tool calls and result. Chat has no manifest capability flag and no built-in MCP server; `brainbase agent connections` reports it as `✓ chat  connected`.
+Chat lets users start direct conversations with the agent in the Brainbase web app. It is the first surface to use: the quickstart's third step is to start a chat, give the agent a real task, and watch whether it follows the instructions, uses the playbook, and asks for missing information instead of guessing. Chats are tasks: the Tasks view lets you start new chats, add follow-ups to open tasks, and review the timeline, messages, tool calls and result. Chat has no manifest capability flag and no built-in MCP server; `brainbase agent connection list` reports it as `✓ chat  connected`.
 
 ## Turning it on and off
 
 ```bash
-brainbase agent connect chat                  # turns chat on (shorthand for agent surface chat connect)
-brainbase agent surface chat                  # status
-brainbase agent disconnect chat --yes         # turns chat off; --yes required every time, never prompts
+brainbase agent connect chat                  # turns chat on
+brainbase agent surface chat status
+brainbase agent disconnect chat --yes         # turns chat off; asks first at a terminal, --yes required without one
 ```
 
-Control plane: `PATCH /v2/cli/agents/{agent_id}/surfaces/chat` (connect and configure; `publish`), `DELETE .../surfaces/chat` (disconnect), `GET .../surfaces/chat` (`read`). All accept a PAT. Against an older control plane that still reserves a surface for the web app, `agent connections` prints that reason instead of a command.
+Control plane: `PATCH /v2/cli/agents/{agent_id}/surfaces/chat` (connect and configure; `publish`), `DELETE .../surfaces/chat` (disconnect), `GET .../surfaces/chat` (`read`). All accept a PAT. Against an older control plane that still reserves a surface for the web app, `agent connection list` prints that reason instead of a command.
 
 ## Settings
 

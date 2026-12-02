@@ -4,7 +4,8 @@ Source: https://docs.brainbaselabs.com/tutorials/eval-driven-receipt-extraction 
 Source: https://docs.brainbaselabs.com/docs/agent-lifecycle/testing
 Source: https://docs.brainbaselabs.com/docs/monitoring/evaluations
 Source: https://docs.brainbaselabs.com/cli/reference/agent-manifest (evals)
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 Contents
 
@@ -131,7 +132,7 @@ else:
 | Shape the output | Put the schema in the agent's instructions or a playbook and quote it in each eval's `criteria`, so the judge scores against the same contract. The docs do not expose an output-schema field on agents. |
 | Write the agent | `brainbase agent init` (or `agent create`), edit `instructions` in `brainbase.agent.yaml`, `brainbase agent push`. Or `POST /v2/agents` with `title` and `instructions`. |
 | Collect evals | Add an `evals` list to the manifest (or `POST /v2/agents/{agent_id}/evals`). Start with one or two behaviours. Use `binary` for required behaviours, `rating` for graded quality, `classification` to sort outcomes (see below). |
-| Baseline | Run practice tasks (chat, `brainbase task create`, or `POST /v2/threads`), then `brainbase agent eval runs --limit 50 --json` or `GET /v2/agents/{agent_id}/eval-runs`. Record the pass rate per slug. |
+| Baseline | Run practice tasks (chat, `brainbase task create`, or `POST /v2/threads`), then `brainbase agent evaluation run list --limit 50 --json` or `GET /v2/agents/{agent_id}/eval-runs`. Record the pass rate per slug. |
 | Iterate | Change one thing (instructions, playbook, `default_model`, a tool), push, rerun the same examples, compare verdicts per slug. Use benchmarks (beta, `brainbase-benchmarks`) when you need the same fixed cases replayed and compared against a pinned baseline. |
 | Ship behind a flag | Verdicts are attached to tasks, not returned inline with the turn. A controller can read `GET /v2/agents/{agent_id}/eval-runs?task_id=<task>` after a task finishes and route on `passed`, `rating` or `category`. The judge runs after the turn and does not delay the primary response, so expect the verdict to land after the output. |
 
@@ -160,7 +161,7 @@ evals:
     classification_values: [unreadable-image, multi-page, foreign-currency, model-error]
 ```
 
-Push it with `brainbase agent push` after `brainbase agent pull`, then read verdicts with `brainbase agent eval runs`. Each enabled model eval spends credits on a judge call per finished turn; four evals mean four judge calls per turn.
+Push it with `brainbase agent push` after `brainbase agent pull`, then read verdicts with `brainbase agent evaluation run list`. Each enabled model eval spends credits on a judge call per finished turn; four evals mean four judge calls per turn.
 
 The testing page's practice-task mix is the eval-driven equivalent of the tutorial's "10 boring, 10 edge, 10 broken" set: a happy-path question, a vague one that should trigger a clarifying question, one answerable only from the playbook, and one out of scope that should be redirected or escalated.
 

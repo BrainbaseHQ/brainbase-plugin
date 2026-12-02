@@ -20,4 +20,4 @@ It is not one of the tools an agent uses. An MCP server you attach to an agent i
 
 Open the `brainbase-mcp-tools` skill. It holds the per-client steps and troubleshooting, the companion `brainbase-mcp` package, every tool by area, the revision, idempotency and confirmation rules, the calls that spend credits, the CLI-to-MCP command map, and which Brainbase areas the MCP does not reach.
 
-For this skill's own area, the MCP reaches an agent's MCP servers only: `mcp_servers_list`, `mcp_servers_upsert` and `mcp_servers_remove`. Integrations, functions, browser proxies and authorizing a server's OAuth have no Brainbase MCP tool.
+For this skill's own area, the MCP reaches an agent's MCP servers (`mcp_servers_list`, `mcp_servers_upsert`, `mcp_servers_remove`), its apps and their rules (`integrations_*`, `integration_actions_list`, `integration_rules_set`), and its secret names (`secrets_list`, `secrets_remove`). Signing in to a server or an app account is handed to a person with `connect_requests_create`. Functions and browser proxies have no Brainbase MCP tool. Tool names were read from the server's own tool list on 2026-12-01.

@@ -1,7 +1,8 @@
 # Machines API and `brainbase machine`
 
 Source: https://docs.brainbaselabs.com/api/machines/machine-capabilities · https://docs.brainbaselabs.com/api/machines/create-machine · https://docs.brainbaselabs.com/api/machines/get-machine · https://docs.brainbaselabs.com/api/machines/list-machines · https://docs.brainbaselabs.com/api/machines/machine-status · https://docs.brainbaselabs.com/api/machines/delete-machine · https://docs.brainbaselabs.com/api/machines/machine-preview · https://docs.brainbaselabs.com/api/machines/machine-preview-probe · https://docs.brainbaselabs.com/cli/commands/machine · https://docs.brainbaselabs.com/api#sandboxes · https://docs.brainbaselabs.com/api/usecases/live-preview · https://docs.brainbaselabs.com/api/usecases/fix-failing-tests · https://docs.brainbaselabs.com/cli/commands/task
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 A machine is the sandbox a task runs in. It bills while it exists. Every call below authenticates with `Authorization: Bearer $BRAINBASE_TOKEN` against `https://api.brainbaselabs.com`.
 
@@ -26,7 +27,7 @@ Returned by create, get, list and delete:
 }
 ```
 
-`id` is the Brainbase `machine_id`; `external_id` is the provider's identifier. The docs show `starting` in examples and `sleeping` in `machine ls` output, and call a torn-down machine `DEAD` / `dead`; they do not enumerate every status value.
+`id` is the Brainbase `machine_id`; `external_id` is the provider's identifier. The docs show `starting` in examples and `sleeping` in `machine list` output, and call a torn-down machine `DEAD` / `dead`; they do not enumerate every status value.
 
 `machine_id` vs `sandbox_id`: a task or thread record (`GET /v2/threads/{thread_id}`, `GET /v2/tasks/{task_id}`) carries both `machine_id` (Brainbase) and `sandbox_id` (provider-side), plus `machine_size`. The two can look identical (both are often UUIDs), so tell them apart by field name. Previews and `DELETE /v2/machines/{id}` take `machine_id`. A thread whose provisioning never reached a sandbox has no `machine_id`.
 
@@ -140,14 +141,14 @@ Query `port` (optional; default is the machine's default preview port, 8000 unle
 | `422` | Modal machines do not support previews, or the port cannot be opened through a preview link (an AWS microVM port that needs extra routing headers); `detail` names which. |
 | `502` `"failed to reach the machine's preview"` | The provider could not be asked. |
 
-## `brainbase machine ls`
+## `brainbase machine list`
 
-List the sandboxes you can reach, newest first. `brainbase machine list` is an alias.
+List the sandboxes you can reach, newest first. (`machine ls` and `machine rm` are older spellings; the 0.70.5 command list has only `list` and `delete`.)
 
 ```bash
-brainbase machine ls
-brainbase machine ls --all
-brainbase machine ls --json
+brainbase machine list
+brainbase machine list --all
+brainbase machine list --json
 ```
 
 ```text
@@ -166,13 +167,13 @@ Columns: `ID`, `KIND`, `STATUS`, `SIZE`, `AGENT`, `AGE`. `AGENT` is the name whe
 
 Torn-down machines are hidden by default because dead rows accumulate and quickly outnumber live ones.
 
-## `brainbase machine rm`
+## `brainbase machine delete`
 
-Tear a sandbox down. Terminal: the environment is destroyed and anything not copied out is gone. The record is kept and marked dead, so it still appears under `machine ls --all`.
+Tear a sandbox down. Terminal: the environment is destroyed and anything not copied out is gone. The record is kept and marked dead, so it still appears under `machine list --all`. The argument is the full id or its first 8 or more characters, as `machine list` shows it.
 
 ```bash
-brainbase machine rm <machine-id>
-brainbase machine rm <machine-id> --yes
+brainbase machine delete <machine-id>
+brainbase machine delete <machine-id> --yes
 ```
 
 ```text
@@ -183,9 +184,9 @@ brainbase machine rm <machine-id> --yes
 | Flag | Description |
 | --- | --- |
 | `--yes`, `-y` | Skip the confirmation prompt. |
-| `--json` | Emit the resulting machine object. |
+| `--json` | Emit the machine as it stands after the teardown; needs `--yes`. |
 
-The command confirms before destroying unless `--yes` is passed or it runs without a terminal (`BRAINBASE_NON_INTERACTIVE=1` or `CI` set makes it refuse and name `--yes`). Tearing down an already-dead machine reports the existing teardown rather than failing. There is no way to restore a torn-down sandbox; if the task is still running, tearing down its machine ends it. Check `brainbase task logs <task-id>` first if unsure the sandbox is idle.
+The command confirms before destroying unless `--yes` is passed or it runs without a terminal (`BRAINBASE_NON_INTERACTIVE=1` or `CI` set makes it refuse and name `--yes`). Tearing down an already-dead machine reports the existing teardown rather than failing; the command exits 1 when the sandbox comes back without a teardown time, since it may still be running. There is no way to restore a torn-down sandbox; if the task is still running, tearing down its machine ends it. Check `brainbase task logs <task-id>` first if unsure the sandbox is idle.
 
 ## Reading a machine from a task
 

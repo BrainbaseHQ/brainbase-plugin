@@ -4,7 +4,8 @@ Source: https://docs.brainbaselabs.com/docs/agent/integrations
 Source: https://docs.brainbaselabs.com/cli/commands/integrations
 Source: https://docs.brainbaselabs.com/docs/agent/tools (types of tools)
 Source: changelog 2026-07-03 "Allow, Ask, or Deny Controls for Connected Integrations"; 2026-10-24 "Developer Updates"; 2026-10-30 "Developer Updates"
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 ## Contents
 
@@ -19,7 +20,7 @@ Snapshot: 2026-11-03
 9. Integrations in the task view; acknowledging an unknown outcome
 10. Large results, `result_ref` and `output`
 11. The `bb-apps` command and its exit codes
-12. `brainbase integrations` CLI reference
+12. `brainbase agent app` CLI reference
 13. Troubleshooting
 
 ## 1. Rollout and enabled runtimes
@@ -32,7 +33,7 @@ Limited rollout. Hosted integrations are limited to explicitly selected internal
 - Organization-scoped rollout: a selected organization covers its current and newly created agents on enabled runtimes. Moving an agent out of the organization, or withdrawing organization scope, removes org-based eligibility unless the agent is also explicitly selected. Existing AppFactory grandfather connections remain protected; new agents use the built-in MCP server.
 - Accounts and rules are stored on the agent, not on its runtime: switching an agent from Kafka to Claude Code keeps connected accounts and rules, but using them still requires the new runtime to be enabled for the agent.
 
-The CLI page (`cli/commands/integrations`) says "Only Kafka agents can use integrations today" and `list --json` carries `permissions_available: false` on other agents; the changelog (2026-10-24) also describes `brainbase integrations` as managing "a Kafka agent's integration apps". The agent docs page describes the wider limited rollout above. Treat the docs as describing a rollout in progress and check the live pages.
+In the CLI, `brainbase agent app list` and `agent app connect` warn when the agent's runtime cannot use apps yet, and `agent app list --json` carries `tools_available`; the changelog (2026-10-24) describes the earlier `brainbase integrations` command as managing "a Kafka agent's integration apps". The agent docs page describes the wider limited rollout above. Treat the docs as describing a rollout in progress and check the live pages.
 
 ## 2. Connecting apps
 
@@ -40,7 +41,7 @@ Connecting accounts is a manager's job: agent managers (the agent's owner and th
 
 Console: open the agent, go to **Tools**. Under **Integrations** select **Browse integrations**, pick the app and select **Connect** (sign in to the app in the window that opens). For an app that needs no account, such as a public data source, select **Add** instead. Then set a rule for the app, and for any single action that needs a different rule.
 
-CLI (needs a `brainbase login` session; refuses `BRAINBASE_TOKEN`): see section 12.
+CLI: `brainbase agent app connect <app>`, for the agent owner or a team admin; see section 12.
 
 Multiple accounts: an agent can hold more than one account for the same app. When an action could use several, the agent has to name the account it wants; Brainbase never picks one and never switches accounts silently. With exactly one healthy account, that account is used.
 
@@ -232,32 +233,36 @@ done < rows.jsonl
 - In a hosted task an approval stops the run, so `bb-apps` exits `10` even with `--wait`. For standalone approval waiting use the SDK or a plain MCP client (`integrations-from-code.md`).
 - For loops that write to an app, give each item its own fixed `operation_id` in the input; items that already ran return `success` with `data.replayed: true` after a restart instead of running twice.
 
-## 12. `brainbase integrations` CLI reference
+## 12. `brainbase agent app` CLI reference
 
-Manages an agent's Pipedream apps, the same list the Integrations section of the Tools page shows. Every subcommand acts on the agent linked in this folder unless `--agent <id>` names another, and takes `--json`. `integration` is an alias. These commands call the web app, which holds the Pipedream credentials, and accept only a `brainbase login` session: with `BRAINBASE_TOKEN` set they refuse and tell you to unset it. `BRAINBASE_WEB_URL` picks the web app.
+Manages an agent's Pipedream apps, the same list the Integrations section of the Tools page shows. CLI 0.70.5 has no `brainbase integrations` group; these commands replace it. Each acts on the agent `--agent`, `-a <id|name>` names (default: `BB_AGENT`, then the linked folder, then `brainbase agent use`, else a picker), except `search` and `context end`, which need no agent. All take `--json`. Connecting an app and setting rules are for the agent owner or a team admin. The command list names a `brainbase login` session only for `agent app context create` (it refuses `BRAINBASE_TOKEN` and saved PATs); it states no session requirement for the others.
 
 ```bash
-brainbase integrations search gmail
-brainbase integrations add gmail
-brainbase integrations actions gmail
-brainbase integrations deny gmail.send_email
-brainbase integrations list
+brainbase agent app search gmail
+brainbase agent app connect gmail
+brainbase agent app action list gmail
+brainbase agent app deny gmail.gmail-send-email --reason "Drafts only"
+brainbase agent app list
+brainbase agent app rule list
 ```
 
 | Command | What it does | `--json` output |
 | --- | --- | --- |
-| `list` | Apps on the agent, their accounts and the app-level permission. `!` marks an account needing reconnection; `(default)` marks an app following the agent's default effect. | `{ agent_id, integrations[], default_effect, permissions_available }`; each entry `app`, `name`, `needs_account`, `accounts[]` (`id`, `name`, `healthy`), `effect` (or `null`). |
-| `search <query>` | Finds apps in the Pipedream catalog; not per agent, needs no linked folder. | `{ apps[] }` |
-| `actions <app>` | An app's actions and the effect each gets, with `(app)` or `(default)` beside it. Use these keys with `allow`/`ask`/`deny`. | `{ app, default_effect, app_effect, actions[] }`; each `key`, `name`, `description`, `effect`, `source` (`action`, `app`, `default`). |
-| `add <app>` | Installs an app. An app needing no account is added straight away; one needing an account runs `connect` with the same flags. | `{ app, name, needs_account: false, added: true }` |
-| `connect <app>` | Prints a link to Pipedream's Connect page, opens it, waits until a new account appears. Refused for apps needing no account. Flags `--no-open`, `--no-wait`, `--agent <id>`. | `{ app, url, expires_at }` and exit `0` without waiting. |
-| `disconnect <app>` | Deletes the app's connected account; everyone using the agent loses it. Asks first; `--yes`/`-y` skips (required with no terminal). `--account <id>` picks one of several (refused otherwise, listing ids). | `{ app, account_id, disconnected }`; requires `--yes`. |
-| `remove <app>` | Uninstalls an app that needs no account (use `disconnect` for account apps). | `{ app, removed: true }` |
-| `allow\|ask\|deny <app>[.<action>]` | Sets the rule for an app (stored as `<app>.*`) or one action. Names are normalized as the web app does: lowercased, anything other than letters, digits, `-` and `*` turned into `_`. | `{ capability_pattern, effect }` |
+| `agent app list` | Each app on the agent with its connected accounts, never their credentials, and a warning when the agent's runtime cannot use apps yet. | `{items, can_manage, tools_available}` |
+| `agent app search <query...>` | Finds apps in the Pipedream catalog; it searches the catalog, not the agent, so it needs no agent. | `{apps}` |
+| `agent app action list <app>` | Each of the app's actions with the effect that applies to it and where it comes from: its own rule, the app's rule, or none (the deployment's default, normally allow). | `{app, app_effect, actions}` |
+| `agent app connect <app>` | Adds a Pipedream app and connects its account. An app that needs no account is added at once. One that needs an account gets a single-use link to Pipedream's sign-in on the web app, and the command waits until it is connected; secrets are typed on that page, never in the terminal. If the agent's runtime cannot use apps yet, it says so and connects nothing. Flags `--open`/`--no-open`, `--wait`/`--no-wait`. | The added app, or the link `{request_id, kind, url, expires_at}` without waiting. |
+| `agent app remove <app>` | Disconnects the app's account, or removes an app that needs no account. Everyone using the agent loses it; running tasks on their next call. Asks first; `--yes` skips the question. `--account <id>` picks one when the app has several (ids from `agent app list --json`). | |
+| `agent app allow\|ask\|deny <target>` | `<target>` is `<app>` or `<app>.<action>`. Sets the rule for every action of the app that has no rule of its own (`gmail`), or for one action (`gmail.gmail-send-email`); a later rule on the same pattern replaces it, and the most specific rule wins. Ask stops the task until a person approves. `--reason <text>` is shown with the rule. | The saved rule. |
+| `agent app rule list` | Each rule's pattern, effect and reason. An action with no rule uses the deployment's default, normally allow. | `{items, can_manage, tools_available}` |
+| `agent app context create --application <name> [--max-lifetime <dur>]` | Creates a standalone integration context for a program outside Brainbase and prints its renewal handle once (see `integrations-from-code.md`). Needs your own `brainbase login` session and management rights on the agent. | The created context on one line. |
+| `agent app context end <context> [--reason <text>]` | Ends a context now; its renewal handle and access grants stop working at once. | `{context_id, state, …}` |
 
-Treat the `connect` link as a credential: anyone who opens it can connect an account to this agent until it expires. The wait ends when the account appears (exit `0`), when the link expires (exit `1`), or when Brainbase stops answering for five polls in a row (exit `1`). Ctrl-C exits `130`; the link keeps working.
+`brainbase agent connect <app>` does what `agent app connect` does for a name that is not a surface or one of the agent's MCP servers (`--app` forces it, for example for `slack`), and `brainbase agent disconnect <app> [--account <id>]` disconnects an app's account.
 
-Exit codes: `0` success, `1` any failure, `130` interrupted `connect`. Under `--json` every outcome is JSON on stdout, failures as `{"error": "…"}`.
+Treat the `connect` link as a credential: until it is used or expires, whoever opens it can connect an account to this agent.
+
+Exit codes: `0` it worked; `1` it could not be done; `2` wrong usage, including a question that needs `--yes` without a terminal; `3` not signed in or not allowed; `4` not found; `5` conflict; `130` cancelled. Under `--json` the result is JSON on stdout and an error goes to stderr as `{"error": …}`.
 
 ## 13. Troubleshooting
 

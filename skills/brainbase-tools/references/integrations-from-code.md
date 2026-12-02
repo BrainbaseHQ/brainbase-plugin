@@ -2,12 +2,13 @@
 
 Source: https://docs.brainbaselabs.com/docs/agent/integrations-from-code
 Source: https://docs.brainbaselabs.com/docs/agent/tools (Standalone SDK connection errors)
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 ## Contents
 
 1. Status and how it works
-2. Create a context (`brainbase integrations context create`, `POST /v2/integration-contexts`)
+2. Create a context (`brainbase agent app context create`, `POST /v2/integration-contexts`)
 3. Python SDK (`kafka_sdk.standalone_integrations`)
 4. Get and renew access (`POST /v2/integration-grants/renew`)
 5. Call the MCP server with any client
@@ -34,12 +35,12 @@ Both tokens let your code run the agent's app actions. Store them like any other
 CLI 0.54.0 or later, signed in as yourself with `brainbase login` and management rights on an enabled agent. Prints the renewal handle once; put it in your program's secret store.
 
 ```bash
-brainbase integrations context create --agent "$AGENT_ID" --application nightly-report
+brainbase agent app context create --agent "$AGENT_ID" --application nightly-report
 # --max-lifetime 30d   how long the context may live: 60s to 30d (default 7d)
 # --json               print {context_id, renewal_handle, renewal_expires_at, max_expires_at}
 ```
 
-- `--agent` defaults to the agent the current folder is linked to.
+- `--agent` (`-a <id|name>`) defaults to `BB_AGENT`, then the agent the current folder is linked to, then the one `brainbase agent use` set, else a picker.
 - `--application` names your program: up to 120 characters of `a-z`, `0-9`, `.`, `_`, `:`, `/` and `-`, starting with a letter or digit.
 - The CLI requires your own signed-in session. It refuses `BRAINBASE_TOKEN` and does not use a stored PAT. Task keys and integration grants cannot create contexts.
 
@@ -195,7 +196,7 @@ On the standalone approval page, an agent manager reviews the stored unknown out
 Ending revokes the renewal handle and grants; it cannot undo an action already dispatched.
 
 ```bash
-brainbase integrations context end "$CONTEXT_ID" --reason "job retired"
+brainbase agent app context end "$CONTEXT_ID" --reason "job retired"
 ```
 
 ```bash

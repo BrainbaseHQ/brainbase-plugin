@@ -1,13 +1,14 @@
 # Slack surface
 
 Source: https://docs.brainbaselabs.com/docs/agent/surfaces (Set up Slack), /cli/concepts/connecting (Slack, credentials, disconnecting), /cli/commands/agent (connect, surface), /cli/reference/environment (integration credentials, `BRAINBASE_SLACK_MCP_URL`), /docs/agent/workflows (Macro trigger), /docs/aws-marketplace/operations; changelog entries 2026-05-28, 2026-06-04, 2026-06-05, 2026-07-10, 2026-07-18, 2026-07-24, 2026-08-07, 2026-08-21, 2026-08-28, 2026-09-11, 2026-09-18, 2026-09-28, 2026-10-02
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 Contents: what Slack lets people do · setup in the console · setup from the CLI · settings · built-in Slack MCP · behaviour from the changelog · disconnecting · not the Slack surface
 
 ## What the Slack surface lets people do
 
-The agent responds in channels, to mentions, and in direct messages. Slack uses a per-agent custom Slack app rather than an OAuth redirect: you create the app in Slack from a manifest Brainbase generates, install it in your workspace, then hand Brainbase the credentials. Each Slack connection reports the workspace behind it (`brainbase agent connections` prints it as `✓ slack  Acme Corp`).
+The agent responds in channels, to mentions, and in direct messages. Slack uses a per-agent custom Slack app rather than an OAuth redirect: you create the app in Slack from a manifest Brainbase generates, install it in your workspace, then hand Brainbase the credentials. Each Slack connection reports the workspace behind it (`brainbase agent connection list` prints it as `✓ slack  Acme Corp`).
 
 ## Setup in the console
 
@@ -23,7 +24,7 @@ The Surfaces page's own advice: enable only channels where the agent should be r
 1. Generate the manifest, or copy it from the agent's Slack setup in the web app:
 
 ```bash
-brainbase agent surface slack manifest --app-name "Release Bot" --output slack-manifest.json
+brainbase agent surface slack manifest get --app-name "Release Bot" --output slack-manifest.json
 # also: --description <text> --background-color <hex>; without --output it prints the manifest
 ```
 
@@ -48,14 +49,14 @@ brainbase agent connect slack --bot-token xoxb-… < signing-secret.txt
 brainbase agent connect slack --bot-token xoxb-… --signing-secret … --app-id <id> --app-name <name>
 ```
 
-Per value the order is flag, then `BRAINBASE_SLACK_BOT_TOKEN` / `BRAINBASE_SLACK_SIGNING_SECRET`, then stdin, then an interactive prompt; with no terminal the prompt becomes an error naming the other three and nothing is written. The control plane validates the token against Slack before storing anything and reads the workspace identity from Slack's answer. A bad or revoked token fails immediately with the reason. Re-running rotates the stored credentials in place (how you refresh a token); values not passed are preserved, so rotating a token does not blank an `app_id` or `app_name` set in the web app. The equivalent control-plane calls are `PUT /v2/cli/agents/{agent_id}/connections/slack` (body `bot_token`, `signing_secret`, optional `app_id`, `app_name`; `publish` scope) and `PUT .../surfaces/slack` for `agent surface slack connect`.
+Per value the order is flag, then `BRAINBASE_SLACK_BOT_TOKEN` / `BRAINBASE_SLACK_SIGNING_SECRET`, then stdin. With no token from any of them, `agent connect slack` sets up the agent's own Slack app at a terminal, or prints a single-use link to set it up in the browser (`brainbase agent surface slack wait --request <id>` resumes waiting on that link). The control plane validates the token against Slack before storing anything and reads the workspace identity from Slack's answer. A bad or revoked token fails immediately with the reason. Re-running rotates the stored credentials in place (how you refresh a token); values not passed are preserved, so rotating a token does not blank an `app_id` or `app_name` set in the web app. The equivalent control-plane calls are `PUT /v2/cli/agents/{agent_id}/connections/slack` (body `bot_token`, `signing_secret`, optional `app_id`, `app_name`; `publish` scope) and the surface route `PUT .../surfaces/slack`.
 
 4. `brainbase agent pull` to install the built-in Slack MCP server locally.
 
 ## Settings
 
 ```bash
-brainbase agent surface slack                      # status: settings, safe identity, capabilities
+brainbase agent surface slack status               # settings, safe identity, capabilities
 brainbase agent surface slack configure --stop-policy task_starter|any_instructor --tool-approval autonomous|interactive
 ```
 
@@ -103,6 +104,6 @@ Pinning an agent version never freezes its Slack connection; a revision hash doe
 
 ## Not the Slack surface
 
-- `brainbase integrations connect slack` connects a Pipedream Slack app account on a Kafka agent's Tools page (actions like `slack.slack-send-message` under Allow/Ask/Deny rules). That is an integration, owned by `brainbase-tools`, not the surface people talk to the agent through.
+- `brainbase agent app connect slack` connects a Pipedream Slack app account on a Kafka agent's Tools page (actions like `slack.slack-send-message` under Allow/Ask/Deny rules). That is an integration, owned by `brainbase-tools`, not the surface people talk to the agent through.
 - A `slack` row in an agent's own MCP list is a custom MCP server, not the built-in connector.
 - The tutorials index links a "Slack triage agent" tutorial (`/tutorials/slack-triage-agent`); its page was not in the mirror, so fetch it live if needed.

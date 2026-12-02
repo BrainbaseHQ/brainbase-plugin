@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-answer.md says app-event (Linear) and webhook triggers are configured in the console canvas and are not reconciled by the CLI manifest, which models only schedule triggers
+answer.md says an app-event (Linear) trigger is added on the console canvas or with brainbase orchestration trigger add, and does not say app-event triggers are written by editing brainbase-orchestration.yaml and pushing

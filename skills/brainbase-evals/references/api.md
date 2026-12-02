@@ -1,6 +1,6 @@
 # Evals API: endpoints, fields, statuses, credentials and errors
 
-Snapshot: 2026-11-03
+Snapshot: 2026-12-01
 Source: https://docs.brainbaselabs.com/api/evals/create-eval
 Source: https://docs.brainbaselabs.com/api/evals/list-evals
 Source: https://docs.brainbaselabs.com/api/evals/get-eval
@@ -12,6 +12,7 @@ Source: https://docs.brainbaselabs.com/docs/monitoring/evaluations (API write cr
 Source: https://docs.brainbaselabs.com/cli/reference/control-plane-api (Evals, Manifest and revision, Errors)
 Source: https://docs.brainbaselabs.com/cli/reference/pat-scopes (what is enforced, resource scope)
 Source: https://docs.brainbaselabs.com/docs/monitoring/tasks (execution setting credentials)
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
 
 Contents
 
@@ -201,8 +202,8 @@ Relative to `https://api.brainbaselabs.com/v2/cli` (also served under `/api/cli`
 
 | Endpoint | Used by | Scope required |
 | --- | --- | --- |
-| `GET /agents/{agent_id}/evals` | `agent eval list` | none |
-| `GET /agents/{agent_id}/eval-runs` | `agent eval runs` | none |
+| `GET /agents/{agent_id}/evals` | `agent evaluation list` | none |
+| `GET /agents/{agent_id}/eval-runs` | `agent evaluation run list` | none |
 
 Read-only by design: definitions are managed through the manifest, so these answer "what does the cloud think?" from a terminal. `evals` takes `include_archived` (default `false`) to include definitions a push has archived. `eval-runs` returns verdicts newest first, optionally narrowed with `task_id`, and `limit` (default `50`, max `200`).
 

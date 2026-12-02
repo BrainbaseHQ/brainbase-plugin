@@ -1,5 +1,6 @@
 Source: https://docs.brainbaselabs.com/cli/reference/control-plane-api; https://docs.brainbaselabs.com/cli/reference/pat-scopes; https://docs.brainbaselabs.com/cli/authentication
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5 (current command names in the "Used by" columns)
+Snapshot: 2026-12-01
 
 # The `/v2/cli` control-plane API and PAT scopes
 
@@ -17,6 +18,8 @@ Snapshot: 2026-11-03
 
 This is the surface the CLI itself talks to, documented so you can read a CLI failure, reproduce a command with `curl`, or wire the same operations into CI. It is not the public API: `/v2/cli` serves the shipped CLI, carries no independent version, and can change whenever the CLI does. Integrations should use the Universal Harness API under `/v2` (`brainbase-platform`). Roles and the full access-control model: `brainbase-permissions`.
 
+The docs page still names callers by the CLI's earlier command names. The "Used by" columns below give the 0.70.5 name, with the docs' name in parentheses where it differs. The page lists 43 endpoints and does not say which endpoints the command groups added since call (`benchmark`, `board`, `task files`, `team create|update|delete`, `model list`, `machine`, the `orchestration` sub-resources, `agent secret`, `agent playbook`, `agent evaluation create|update|delete|run`, and others), so treat the tables as a floor, not the full surface.
+
 ## Host, prefix and authentication
 
 Every path is relative to `https://api.brainbaselabs.com/v2/cli`; `BRAINBASE_CONTROL_PLANE_URL` points elsewhere and the CLI appends `/v2/cli` itself. MAS also serves the same router under `/api/cli`. Setting `BRAINBASE_API_URL` is not the same as using that prefix: it means "legacy KLS control plane", on which the CLI refuses declarative `machine_kind` / `default_model` writes, orchestration creation and schedule-trigger writes.
@@ -26,17 +29,17 @@ curl "https://api.brainbaselabs.com/v2/cli/orgs" \
   -H "Authorization: Bearer $BRAINBASE_TOKEN"
 ```
 
-Send a bearer token: a PAT (`bbpat_…`) or the access token from a browser login session; both are accepted on every endpoint. Every write (23 endpoints) requires the `publish` scope; three surface reads require `read`; the other 17 reads require none. A session token carries no scope list and is never scope-checked. Control-plane commands fall back to the PAT saved by `token create` when the session cannot be used and its account matches; `BRAINBASE_TOKEN` takes priority over both.
+Send a bearer token: a PAT (`bbpat_…`) or the access token from a browser login session; both are accepted on every endpoint. Every write on the documented surface (23 endpoints) requires the `publish` scope; three surface reads require `read`; the other 17 reads require none. A session token carries no scope list and is never scope-checked. Control-plane commands fall back to the PAT saved by `token create` when the session cannot be used and its account matches; `BRAINBASE_TOKEN` takes priority over both.
 
 ## Organizations and teams
 
 | Endpoint | Used by | Scope |
 | --- | --- | --- |
-| `GET /orgs` | `team list`, `agent create`, `agent list`, `orchestration create`, `orchestration list`, `orchestration add-agent`, `template publish`, `skill publish` | none |
-| `GET /orgs/{org_id}/teams` | `team list`, `agent create`, `agent list`, `orchestration create`, `orchestration list`, `orchestration add-agent` | none |
-| `POST /orgs/{org_id}/teams` | `agent create` ("+ Create a new team" in the interactive picker; nowhere else) | publish |
+| `GET /orgs` | `team list`, `agent create`, `agent list`, `orchestration create`, `orchestration list`, `orchestration agent create` (docs: `orchestration add-agent`), `template publish`, `skill publish` | none |
+| `GET /orgs/{org_id}/teams` | `team list`, `agent create`, `agent list`, `orchestration create`, `orchestration list`, `orchestration agent create` (docs: `orchestration add-agent`) | none |
+| `POST /orgs/{org_id}/teams` | `agent create` ("+ Create a new team" in the interactive picker). The docs page says no other command reaches it, but it predates `team create`, and does not say which endpoint that command calls. | publish |
 | `GET /orgs/{org_id}/teams/{team_id}/agents` | `agent list` | none |
-| `GET /orgs/{org_id}/members` | `member ls`, and the email lookups of `interface create` and `interface access` | none |
+| `GET /orgs/{org_id}/members` | `member list` (docs: `member ls`), and the email lookups of `interface create` and `interface access` | none |
 
 `GET /orgs` returns every organization the caller belongs to with the caller's `role`. The agents listing returns everything granted to the team (including other members' agents), newest grant first, capped by `limit` (default `200`, no cursor); group membership is checked on top of organization membership. `GET .../members` pages with `cursor` and `limit`; a resource-scoped credential is refused with `credential_scope_denied`.
 
@@ -59,44 +62,44 @@ Send a bearer token: a PAT (`bbpat_…`) or the access token from a browser logi
 - `PUT /agents/{agent_id}` updates `name`, `tagline`, `entrypoint`, `default_model`, `memory_enabled`, `browser_enabled`; omitted fields are left alone. `slack_connected`, `meeting_connected`, `github_connected` are not writable here. `machine_kind` is accepted only as the value the agent already has; anything else is `409 machine_kind is immutable after agent creation`. The public API updates agents with `PATCH /v2/agents/{agent_id}` and a different body: pick one surface and stay on it.
 - `GET .../manifest` returns the whole content as components (instructions, skills, MCP servers, playbooks, evals) each with files and a content hash, plus `revision`, and possibly `warnings`. `PUT .../manifest` is a whole-manifest replacement reconciled per component type; pass `base_revision` so the server can refuse with a conflict when the cloud moved. Archive-on-absence for playbooks and evals is opt-in per request with `reconcile_playbooks` and `reconcile_evals`; `reconcile_evals` requires `base_revision` in the same request or the server answers `400`.
 - `GET .../revision` returns `{"revision": <n>}`, a hash over instructions, skills, MCP servers, active playbooks, active evals and secret key names (not values, not integrations).
-- Secrets carry `{"secrets": {"KEY": "value"}}`; the `GET` returns plaintext; the `PUT` is a whole-map replace (omitted keys are removed), keys must be valid environment-variable names (`400` otherwise). Rotating secrets needs `publish`; reading does not.
+- Secrets carry `{"secrets": {"KEY": "value"}}`; the `GET` returns plaintext; the `PUT` is a whole-map replace (omitted keys are removed, so read before you write), keys must be valid environment-variable names (`400` otherwise). The 0.70.5 CLI reads first: `agent push` keeps secrets the cloud has and the folder never pulled, and a secret is removed only with `agent secret unset`. Rotating secrets needs `publish`; reading does not.
 - Agent keys (`bb_live_…`) are a third credential class: `POST` returns the plaintext key once with `id` and `prefix`; `GET` lists by prefix; `DELETE` is idempotent (`404` for a key already gone).
 
 ## Connections, MCP, surfaces
 
 | Endpoint | Used by | Scope |
 | --- | --- | --- |
-| `GET /agents/{agent_id}/connections` | `agent connections`, `agent connect` | none |
+| `GET /agents/{agent_id}/connections` | `agent connection list` (docs: `agent connections`), `agent connect` | none |
 | `PUT /agents/{agent_id}/connections/slack` | `agent connect slack` | publish |
 | `DELETE /agents/{agent_id}/connections/slack` | `agent disconnect slack` | publish |
 | `PUT /agents/{agent_id}/connections/meeting` | `agent connect meeting` | publish |
 | `DELETE /agents/{agent_id}/connections/meeting` | `agent disconnect meeting` | publish |
-| `GET /agents/{agent_id}/mcp-servers` | `mcp list`, `mcp connect` | none |
-| `POST /agents/{agent_id}/mcp-connect-links` | `mcp connect` | publish |
-| `GET /mcp-connect-links/{link_id}` | `mcp connect`, while it waits | none |
+| `GET /agents/{agent_id}/mcp-servers` | `agent mcp list`, `agent mcp connect` (docs: `mcp list`, `mcp connect`) | none |
+| `POST /agents/{agent_id}/mcp-connect-links` | `agent mcp connect` (docs: `mcp connect`) | publish |
+| `GET /mcp-connect-links/{link_id}` | `agent mcp connect`, while it waits | none |
 | `GET /agents/{agent_id}/surfaces/{surface}` | `agent surface <surface> status`, waits and checks | read |
-| `PATCH /agents/{agent_id}/surfaces/{surface}` | `agent surface <surface> configure`, `agent connect chat`, `meeting image clear` | publish |
-| `DELETE /agents/{agent_id}/surfaces/{surface}` | `agent surface <surface> disconnect` for chat, Slack, meeting, GitHub | publish |
-| `PUT /agents/{agent_id}/surfaces/slack` | `agent surface slack connect` | publish |
-| `PUT /agents/{agent_id}/surfaces/meeting` | `agent surface meeting connect` | publish |
-| `POST /agents/{agent_id}/surfaces/meeting/image` | `meeting image upload` | publish |
-| `GET /agents/{agent_id}/surfaces/meeting/calendar` | `meeting calendar status` | read |
-| `POST /agents/{agent_id}/surfaces/meeting/calendar` | `meeting calendar create` | publish |
-| `PATCH /agents/{agent_id}/surfaces/meeting/calendar` | `meeting calendar configure` | publish |
-| `GET /agents/{agent_id}/surfaces/phone/whitelist` | `phone whitelist list` | read |
-| `POST /agents/{agent_id}/surfaces/phone/whitelist` | `phone whitelist add` | publish |
-| `DELETE /agents/{agent_id}/surfaces/phone/whitelist/{entry_id}` | `phone whitelist remove` | publish |
+| `PATCH /agents/{agent_id}/surfaces/{surface}` | `agent surface <surface> configure`, `agent connect chat`, `agent surface meeting image clear` | publish |
+| `DELETE /agents/{agent_id}/surfaces/{surface}` | Disconnecting chat, Slack, meeting, and GitHub (docs: `agent surface <surface> disconnect`; in 0.70.5 the command is `agent disconnect <surface>`) | publish |
+| `PUT /agents/{agent_id}/surfaces/slack` | Connecting Slack (docs: `agent surface slack connect`; in 0.70.5 the command is `agent connect slack`) | publish |
+| `PUT /agents/{agent_id}/surfaces/meeting` | Connecting the meeting bot (docs: `agent surface meeting connect`; in 0.70.5 the command is `agent connect meeting`) | publish |
+| `POST /agents/{agent_id}/surfaces/meeting/image` | `agent surface meeting image upload` | publish |
+| `GET /agents/{agent_id}/surfaces/meeting/calendar` | `agent surface meeting calendar status` | read |
+| `POST /agents/{agent_id}/surfaces/meeting/calendar` | `agent surface meeting calendar create` | publish |
+| `PATCH /agents/{agent_id}/surfaces/meeting/calendar` | `agent surface meeting calendar configure` | publish |
+| `GET /agents/{agent_id}/surfaces/phone/whitelist` | `agent surface phone whitelist list` | read |
+| `POST /agents/{agent_id}/surfaces/phone/whitelist` | `agent surface phone whitelist add` | publish |
+| `DELETE /agents/{agent_id}/surfaces/phone/whitelist/{entry_id}` | `agent surface phone whitelist remove` | publish |
 
 - `GET .../connections` reports all six surfaces with `manageable_from_cli` (true for all six; `unmanageable_reason` from an older control plane). Both connection `PUT`s are idempotent and rotate credentials in place: Slack takes `bot_token`, `signing_secret`, optional `app_id`, `app_name`; meeting takes `bot_name`, optional `bot_image_url`. `DELETE` removes the install. The CLI translates an unrouted `404` on these routes into "this control plane does not support connections yet"; a `404` carrying `{"detail":"Agent not found"}` is passed through.
 - `GET .../mcp-servers` returns transport, enabled state, authorization (`none`, `oauth_required`, `oauth_connected`, `oauth_expired`) and last connectivity result; never tokens. `POST .../mcp-connect-links` takes the server name and returns `{ link_id, url, expires_at, server }` (single-use, ten minutes); `GET /mcp-connect-links/{link_id}` reports `status`: `pending`, `opened`, `connected`, `failed` (with `error_code`) or `expired`.
-- A surface's state is `{ agent_id, surface, connected, installation_id, config, capabilities, details }`; `{surface}` is `chat`, `slack`, `meeting`, `github`, `linear` or `phone`. `GET` takes `installation_id` for GitHub and Linear; `PATCH` saves only sent fields and needs `installation_id` for those two. Thread-bound credentials are refused with `Surface settings require a user or agent credential`. Provider consent and provisioning (GitHub/Linear setup, Linear manifest and disconnect, phone search/purchase/release) go through the web app with a login session, not here.
+- A surface's state is `{ agent_id, surface, connected, installation_id, config, capabilities, details }`; `{surface}` is `chat`, `slack`, `meeting`, `github`, `linear` or `phone`. `GET` takes `installation_id` for GitHub and Linear; `PATCH` saves only sent fields and needs `installation_id` for those two. Thread-bound credentials are refused with `Surface settings require a user or agent credential`. Provider consent and provisioning (GitHub and Linear setup, the Linear manifest and disconnect, and phone search, purchase, and release) go through the web app with a login session, not here.
 
 ## Evals and orchestrations
 
 | Endpoint | Used by | Scope |
 | --- | --- | --- |
-| `GET /agents/{agent_id}/evals` | `agent eval list` (`include_archived`, default `false`) | none |
-| `GET /agents/{agent_id}/eval-runs` | `agent eval runs` (`task_id`, `limit` default `50`, max `200`) | none |
+| `GET /agents/{agent_id}/evals` | `agent evaluation list` (docs: `agent eval list`; `include_archived`, default `false`) | none |
+| `GET /agents/{agent_id}/eval-runs` | `agent evaluation run list` (docs: `agent eval runs`; `task_id`, `limit` default `50`, max `200`) | none |
 | `GET /orgs/{org_id}/teams/{team_id}/orchestrations` | `orchestration list` | none |
 | `POST /orchestrations` | `orchestration create` | publish |
 | `GET /orchestrations/{orch_id}` | `orchestration status`, `orchestration pull` | none |
@@ -157,5 +160,5 @@ Most of this boundary is in shadow mode (logs would-be denials, allows the reque
 
 - Minting or changing PATs needs a login session: `token create`, `rename`, `revoke` reject a PAT with `jwt_required`; `token list` accepts a user-level PAT.
 - Everything else on the control plane accepts a PAT with the right scopes or a session.
-- Commands that call the web app need a session and refuse while `BRAINBASE_TOKEN` is set: `brainbase integrations`, GitHub and Linear setup, the Linear manifest and disconnect, phone search, purchase and release.
+- Commands that call the web app need a session and refuse while `BRAINBASE_TOKEN` is set: the Pipedream app commands (`brainbase agent app …`; the docs page still says `brainbase integrations`), GitHub and Linear setup, the Linear manifest and disconnect, and phone search, purchase, and release.
 - Saved PATs are a fallback for every authenticated command, after `BRAINBASE_TOKEN` and a valid or renewable session.

@@ -4,12 +4,12 @@ Source: https://docs.brainbaselabs.com/docs/agent/memory
 Source: https://docs.brainbaselabs.com/cli/reference/agent-manifest (capabilities)
 Source: https://docs.brainbaselabs.com/cli/reference/environment (built-in MCP overrides)
 Source: https://docs.brainbaselabs.com/cli/reference/control-plane-api (agents)
-Source: https://docs.brainbaselabs.com/cli/reference/files
-Source: https://docs.brainbaselabs.com/cli/concepts/harnesses
+Source: https://docs.brainbaselabs.com/cli/reference/files, https://docs.brainbaselabs.com/cli/concepts/harnesses
 Source: https://docs.brainbaselabs.com/cli/concepts/connecting
 Source: https://docs.brainbaselabs.com/docs/agent/versions
 Source: https://app.brainbaselabs.com/changelog (entries dated 2026-06-05 to 2026-09-04, listed in section 8)
-Snapshot: 2026-11-03
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
 Contents
 
@@ -165,6 +165,16 @@ curl -X PUT "https://api.brainbaselabs.com/v2/cli/agents/<agent_id>" \
   -d '{"memory_enabled": false}'
 ```
 
+### CLI switch
+
+`brainbase agent memory status` prints whether memory is on,
+`brainbase agent memory disable` turns it off for new tasks of the agent (what it
+remembered is kept), and `brainbase agent memory enable` turns it on for new tasks.
+Each takes `--agent <id|name>`; with `--json` they print
+`{"agent_id", "memory_enabled"}`. For an orchestration's shared memory:
+`brainbase orchestration memory status|enable|disable` with
+`--orchestration <id|name>`; `enable` does not ask first, `disable` does.
+
 ### Console
 
 Changelog, 2026-06-05: persistent memory can be enabled or disabled per agent from
@@ -181,9 +191,9 @@ rewritten with or without the memory entry (section 5).
 The CLI installs a set of built-in MCP servers alongside an agent's own MCPs.
 Orchestration is always installed; memory and browser are on unless the agent turns
 them off; Slack, meeting, GitHub and Linear appear only while the agent has that
-connection active (`brainbase agent connections` shows which). Six capability flags
+connection active (`brainbase agent connection list` shows which). Six capability flags
 decide which built-ins get installed locally: `memory`, `browser`, `slack`,
-`meeting`, `github`, `linear`. `agent connections` omits `memory` and `browser`
+`meeting`, `github`, `linear`. `agent connection list` omits `memory` and `browser`
 because they are not integrations.
 
 ### URL composition and the override
@@ -306,10 +316,12 @@ member cannot be in two shared memories.
 - Limits: table count, row count, storage size, query time, result size.
 - Any public API endpoint or CLI command that reads or writes memory rows. The only
   API-visible thing is the `memory_enabled` toggle on the CLI's control-plane
-  surface.
+  surface, which `brainbase agent memory enable|disable` also switches.
 - Credits or pricing for memory storage and queries.
-- What happens to data when memory is turned off, turned back on, or when an
-  orchestration switches shared memory on or off.
+- What happens to data when memory is turned back on, or when an orchestration
+  switches shared memory on or off. For turning it off, the CLI's
+  `agent memory disable` says what the agent remembered is kept; the docs pages add
+  nothing.
 - Whether tasks on harnesses other than `claude-code`, `codex` and `kafka` receive
   the memory tools.
 - The exact console labels for the per-agent memory switch and the orchestration

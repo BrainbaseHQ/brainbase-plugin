@@ -1,362 +1,355 @@
-Source: https://docs.brainbaselabs.com/cli/commands/agent; https://docs.brainbaselabs.com/cli/concepts/agents; https://docs.brainbaselabs.com/cli/concepts/syncing; https://docs.brainbaselabs.com/cli/quickstart; https://docs.brainbaselabs.com/docs/orchestrations/secrets (agent status and inherited secrets); https://docs.brainbaselabs.com/docs/orchestrations/tools (inherited MCP servers)
-Snapshot: 2026-11-03
+Source: https://docs.brainbaselabs.com/cli/commands (All commands); https://docs.brainbaselabs.com/cli/commands/agent; https://docs.brainbaselabs.com/cli/commands/link; https://docs.brainbaselabs.com/cli/commands/sync; https://docs.brainbaselabs.com/cli/commands/run; https://docs.brainbaselabs.com/cli/commands/status; https://docs.brainbaselabs.com/cli/concepts/agents; https://docs.brainbaselabs.com/cli/concepts/syncing; https://docs.brainbaselabs.com/cli/reference/agent-manifest; https://docs.brainbaselabs.com/cli/scripting
+Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Snapshot: 2026-12-01
 
-# `brainbase agent`, `link`, `sync`, `run`, `agent versions`
+# `brainbase agent`: lifecycle, content, evaluations, versions, switches
 
 ## Contents
 
-- The lifecycle
-- `agent list`
-- `agent init`
-- `agent create`
-- `agent pull [<id>]`
-- `agent push`
-- `agent delete <id>`
-- `agent status`
-- `agent eval list|runs`
-- `agent unpack`
-- `agent env` and `brainbase run`
-- `link` / `unlink` / `status`
-- `sync` and tracking
-- Runtime configuration (`machine_kind`, `default_model`)
-- The entrypoint
-- `agent versions` (list, show, diff, label, restore, pin, unpin)
-- Removed: `brainbase publish`
-- Changelog notes
+- Conventions: command shape, which agent, spend, and destructive commands
+- `agent list`, `get`, `use`, `open`, `update`
+- `agent init`, `agent create`
+- `agent pull`, `agent push`, `agent status`
+- `agent delete`
+- `agent unpack`, `agent env`, and `brainbase run`
+- `link`, `unlink`, `status`, `sync`, and tracking
+- Runtime configuration in the manifest
+- `agent instructions` and `agent entrypoint`
+- `agent playbook`
+- `agent skill`
+- `agent secret`
+- `agent evaluation`
+- `agent version`
+- `agent filesystem`
+- `agent memory`, `agent browser`
+- `agent runtime`, `agent warm-sandboxes`
+- Names that changed since the 2026-11-03 snapshot
 
-The committed `brainbase.agent.yaml` is the source of truth; these commands create it in the cloud and keep the two in sync. `agent list` and `agent delete` are the exceptions: one reads a whole team, the other names its agent by id. Connection commands and `agent surface` are in `references/commands-connections.md`.
+The committed `brainbase.agent.yaml` is the source of truth for a linked folder; `init`, `create`, `pull`, `push`, `status`, and `unpack` keep it and the cloud agent in sync. Every other command here reads or writes the cloud agent directly and needs no folder. Connections, surfaces, MCP servers, tools, and Pipedream apps (`agent connect|disconnect|connection|surface|mcp|tool|app`) are in `references/commands-connections.md`.
 
-## The lifecycle
+## Conventions
 
-| Command | What it does |
+Commands read `brainbase <resource> [<sub-resource>…] <verb>`; `bb` is the same CLI under a shorter name. `brainbase --help --json` prints every command with its arguments, flags, and examples, and this file is condensed from it.
+
+**Which agent.** Commands that take `--agent`, `-a <id|name>` resolve the agent in this order: the flag, `BB_AGENT`, the linked folder, the default set by `brainbase agent use`, then a picker at a terminal. Tables below leave `--agent` out; it applies to every command in the `instructions`, `entrypoint`, `playbook`, `skill`, `secret`, `evaluation`, `version`, `filesystem`, `memory`, `browser`, `runtime`, and `warm-sandboxes` groups, and to `get`, `open`, and `update`.
+
+**Global flags.** Every command takes `--json` (result as JSON on stdout, errors on stderr), `--yes`/`-y` (skip confirmation prompts), `--help`/`-h`, and `--no-color`. Without a terminal, or with `CI` or `BRAINBASE_NON_INTERACTIVE=1` set, a command that would ask refuses unless `--yes` is given. Most commands print an error as `{"error": {"code", "message", "hint"}}`; `agent pull`, `agent push`, `link`, and `sync` keep the output they always had, so test the exit code before parsing.
+
+**Spends credits.** Confirm with the user before running these.
+
+| Command | What it costs |
 | --- | --- |
-| `agent init` | Write an unclaimed manifest into this folder. Offline: no login, no cloud writes. |
-| `agent create` | Claim an unclaimed manifest and create the cloud agent, including authored runtime config. Scaffolds the manifest first if the folder has none. |
-| `agent push` | Send local manifest changes, including writable `default_model`, to the cloud. |
-| `agent pull [<id>]` | Bring cloud content and runtime config into this folder. |
-| `agent pull --run-entrypoint` | Pull, then execute the declared entrypoint. |
-| `agent status` | Preview content, metadata, secrets and runtime-config drift. |
-| `agent unpack` | Install the claimed agent into a harness layout (CLAUDE.md, `.claude/`, etc.). |
-| `agent env` | Print export lines for `eval $(brainbase agent env)`. |
-| `agent delete <id>` | Permanently delete the cloud agent and every task it has run. Takes the id explicitly, never from the folder. |
+| `agent evaluation run` | Starts a new task, billed like any task, then judges it. |
+| `agent warm-sandboxes set --count <1-3>` | Each idle warm sandbox bills the agent's payer at the running sandbox rate, about 800 credits a day at size L. |
+| Model-judged evaluations | Each finished turn scored by a judge spends credits (see `brainbase-evals`). |
 
-A manifest with no `id` is unclaimed; `agent create` claims it by creating the cloud agent and writing `id` back into the file. Once `id` is set, `pull` / `push` / `unpack` operate on that exact agent. `--force` applies to both `pull` (cloud overrides local edits) and `push` (local overwrites cloud); it never makes `machine_kind` writable on an existing agent.
+**Destructive** (marked so in the CLI's own command list; each asks first, and needs `--yes` without a terminal): `agent delete`, `agent evaluation delete`, `agent evaluation run`, `agent filesystem delete`, `agent playbook delete`, `agent secret unset`, `agent skill uninstall`, `agent version pin`, `agent version restore`, `agent version unpin`. Also confirm before `agent push --force`, `agent pull --force`, and a push that archives evals or playbooks.
 
-## `agent list`
-
-Read-only. Lists the agents in a team with the ids `link` and `--agent` take.
+## `agent list`, `get`, `use`, `open`, `update`
 
 ```bash
-brainbase agent list
-brainbase agent list --team <team-id>
-brainbase agent list --org <org-id-or-slug> --team <team-id>
-brainbase agent list --all-teams
-brainbase agent list --json
+brainbase agent list --all-teams --json
+brainbase agent get "Refund desk"
+brainbase agent use "Refund desk"
+brainbase agent open
+brainbase agent update --name "Refunds" --model <model-id>
 ```
 
-Output: first line is the count (`216 agents in Acme → Core`), then per agent: name and slug, tagline, `harness · sandbox provider · default_model` where set, and the id. Ordered by when each agent was granted to the team, newest first.
+| Command | What it does | Flags |
+| --- | --- | --- |
+| `agent list` | Each agent's name, slug, tagline, harness, sandbox, model, and id, with a count. `--json` prints one flat array, each row with `team_id` and its web app `url`. | `--org <id\|slug>`, `--team <id>`, `--all-teams` |
+| `agent get [agent]` | Runtime, model, sandbox size, whether memory, browser, and filesystem are on, skills, MCP servers, how many secrets, the pinned version, and the web app link. Secret values and MCP env and header values are never printed, `--json` included. | `--agent` |
+| `agent use [agent]` | Sets the default agent for later commands (used when `--agent` is absent, `BB_AGENT` is unset, and the folder is not linked). No argument shows a picker at a terminal. Saved per account in `~/.brainbase/bb.json`. | `--clear` forgets the default |
+| `agent open [agent]` | Opens the agent's page in the browser and prints the link. Fails when the CLI does not know the web app address; set `BRAINBASE_WEB_URL`. | `--agent` |
+| `agent update` | Changes only the fields you pass and prints the agent; pass at least one. A new runtime applies to new tasks, a new size to new sandboxes. | `--name <value>`, `--model <value>` (`default` clears it), `--runtime <harness>`, `--size <s\|m\|l>` |
 
-| Flag | Description |
+`agent list` scope: `--team` picks one team; otherwise your only team, or a picker at a terminal; without a terminal, or with `--json` or `--all-teams`, every team in the organization. `--org` is asked for when you are in several.
+
+`--runtime` takes one of `claude_code`, `codex`, `cursor`, `factory`, `kafka_cloud`, `opencode`, `pi`, `qoder`, `qwen`. Model ids come from `brainbase model list`.
+
+## `agent init`, `agent create`
+
+`agent init` writes a starter `brainbase.agent.yaml` and stops: no network, no login, no prompts, and the same flags give the same file. `--json` prints `{"path", "created", …}`. The file is unclaimed (no `id`) until `agent create` claims it.
+
+| `agent init` flag | Description |
 | --- | --- |
-| `--org <id-or-slug>` | Organization to look in. |
-| `--team <id>` | Team to look in. Team ids are unique, so this works without `--org`. |
-| `--all-teams` | Every team in the selected organization. Cannot be combined with `--team`. |
-| `--json` | Emit the agent array and nothing else. Each row has `team_id` and `url` (absolute console link `<console>/agents/<agent>` when the console is known; set `BRAINBASE_WEB_URL` on a token-only on-prem run to get absolute links). |
-
-Without `--team`, `--all-teams` is the default under `--json` or with no interactive terminal (including piped output). Interactive runs select the only team or offer a picker. Pass `--org` when the organization is ambiguous.
-
-## `agent init`
-
-Writes a starter `brainbase.agent.yaml` and stops. No authentication, no API calls, no cloud writes, never prompts: same flags in the same folder always write the same file.
-
-```bash
-brainbase agent init
-brainbase agent init --name "Repo Assistant" --harness codex
-brainbase agent init --full          # commented template, every block
-brainbase agent init --json          # print the path and nothing else
-```
-
-Starter file: `schema: 1`, `harness: claude-code`, `agent.name` (defaults to the folder name), `agent.tagline: A starter agent.`, `instructions.text: You are a helpful Claude Code agent.`
-
-Harness detection order: the folder (a `.claude` directory, say), then what is installed on the machine, then `claude-code`; the command says which it used.
-
-| Flag | Description |
-| --- | --- |
-| `--name <name>` | Agent name. Defaults to the folder name. |
-| `--tagline <text>` | Short tagline. |
-| `--harness <id>` | Target harness instead of detecting one. An unknown id is rejected locally. |
+| `--name <value>` | Agent name. Defaults to the folder's name. |
+| `--tagline <value>` | One-line description. |
+| `--harness <id>` | Harness layout, such as `claude-code` or `codex`. |
 | `--minimal` | The starter manifest (default). |
-| `--full` | Commented template covering every block the CLI syncs, optional ones commented out. |
-| `--force` | Overwrite an existing manifest. Without it an existing manifest (including legacy `brainbase.yaml`) is refused with a non-zero exit. |
-| `--json` | Emit the resulting path and nothing else. |
+| `--full` | A commented template covering every block. |
+| `--force` | Overwrite an existing manifest. |
 
-## `agent create`
+`agent create [name]` works two ways:
 
-Claims an unclaimed manifest, creates the cloud agent, stamps `id` back into the file. Top-level `machine_kind` and `default_model` are applied at creation; `machine_kind` is immutable afterwards. The CLI verifies the control plane applied both; on a mismatch it still writes the new `id` (to prevent a duplicate retry) and exits non-zero with recovery guidance.
-
-Without `default_model` the agent gets the platform default for its harness (the same one the console picks) and the result card shows it; Cursor, Factory and Qoder agents get none. The manifest is not rewritten, so `default_model` stays unmanaged until you add it.
-
-With no manifest in the folder, `create` scaffolds the same starter file `init` writes and carries on (confirms first in a terminal; goes ahead without a TTY).
+- **With a name**, it creates the agent in the cloud and prints it, in your only team or the one `--org`/`--team` name (asked at a terminal when there are several). Without `--runtime`, `--model`, or `--size`, the server uses its defaults for your account. Warnings from a `--template` are printed after it.
+- **With no name**, in a folder whose manifest has no `id`, it claims that manifest: creates the agent from it, writes the `id` back, uploads its instructions, skills, MCP servers, playbooks, and evals, and links the folder. `--from <dir>` claims that folder instead, writing a starter manifest first when it has none.
 
 ```bash
-brainbase agent create
-brainbase agent create --name "Repo Assistant" --tagline "Reviews PRs"
-brainbase agent create --org <org-id-or-slug> --team <team-id> --yes
+brainbase agent create "Refund desk"
+brainbase agent create Researcher --template <creator/slug> --use
+cat prompt.md | brainbase agent create Support --instructions -
+brainbase agent create                      # claim this folder's manifest
+brainbase agent create --from ./support-agent --track
 ```
 
-| Flag | Description |
+| `agent create` flag | Applies to | Description |
+| --- | --- | --- |
+| `--org <id\|slug>`, `--team <id>` | both | Organization and team; a team id alone is enough. |
+| `--template <creator/slug[@version]>` | named | Start from a registry template. |
+| `--instructions <file\|->` | named | Instructions from a file, or `-` for stdin. |
+| `--runtime <harness>` | named | Harness (same values as `agent update`). |
+| `--model <value>` | named | Default model. |
+| `--size <s\|m\|l>` | named | Sandbox size. |
+| `--use` | named | Make it the default agent afterwards. |
+| `--from <dir>` | claiming | Claim this folder's manifest (written first when missing). |
+| `--harness <id>` | claiming | The harness this folder runs (default: the manifest's, else detected). |
+| `--tagline <value>` | claiming | One-line description (default: the manifest's). |
+| `--track` / `--no-tracking` | claiming | Route, or do not route, this folder's LLM traffic through Brainbase without asking. |
+
+When claiming, top-level `machine_kind` and `default_model` in the manifest are applied at creation. The CLI verifies the control plane honored them; on a mismatch it still writes the new `id` (so a retry cannot create a duplicate) and exits non-zero.
+
+## `agent pull`, `agent push`, `agent status`
+
+`agent pull [id]` applies what changed in the cloud since this folder's last pull: instructions, playbooks, skills, MCP servers, evals, secrets, and the entrypoint. Pass `<id>` to pull an agent into an empty folder, or with `--force` to switch this folder to another agent. The platform runs this to boot every sandbox.
+
+| `agent pull` flag | Description |
 | --- | --- |
-| `--name <name>` | Agent name (otherwise prompted / read from the manifest). |
-| `--tagline <text>` | Short tagline. |
-| `--org <id-or-slug>` / `--team <id>` | Create under a specific organization / team. The interactive team picker also offers "+ Create a new team" (the only place the CLI creates teams). |
-| `--harness <id>` | Target harness (e.g. `claude-code`). |
-| `--track` | Enable tracking non-interactively (off without a TTY). |
-| `--no-tracking` | Opt out of routing LLM traffic through Brainbase. |
-| `--yes`, `-y` | Skip prompts. Does not decide whether a manifest gets written. |
+| `--force` | Take the cloud copy over local edits, or switch to another agent. |
+| `--link` | Link this folder to `<id>` first, as `brainbase link --agent <id> --yes` would, in one process. Tracking is on unless `--no-tracking`. |
+| `--no-tracking` | Do not route this folder's LLM traffic through Brainbase (no API key, harness config untouched). |
+| `--run-entrypoint` | Run the agent's entrypoint after pulling (also `BRAINBASE_RUN_ENTRYPOINT=1`). |
+| `--acp` | Write no native MCP config: the harness gets MCP servers through ACP. |
+| `--scope <global\|project>` | Where registry templates install: this folder (`project`) or your home (`global`). |
 
-Partial outcome: `CREATED (NO CONTENT)` means the agent exists and the folder is linked but local content did not upload; the retry is `brainbase agent push`, not `create` again.
+Pull writes `.brainbase/secrets.env`, the resolved entrypoint at `.brainbase/entrypoint.sh`, and the harness MCP config including built-ins, so run it after connecting or disconnecting a surface to pick up or drop the matching built-in MCP server. Pull also materializes the cloud `machine_kind` and a non-null `default_model`, keeps an authored `default_model: null` when the cloud model is unset, and refuses to overwrite a locally edited runtime field without `--force`.
 
-## `agent pull [<id>]`
-
-Bring cloud changes into this folder. Pass `<id>` to pull a specific agent into an empty folder; omit it to pull the folder's claimed agent. Pull materializes the reported cloud `machine_kind` and non-null `default_model`; an authored `default_model: null` stays explicit when the cloud model is unset; older control planes that omit these fields do not erase authored values. Pull refuses to overwrite locally edited runtime config unless `--force` is passed. The harness comes from the cloud agent: pull ignores `--harness` and rewrites the manifest's `harness` on every pull.
-
-```bash
-brainbase agent pull
-brainbase agent pull <agent-id> --force
-brainbase agent pull <agent-id> --link --no-tracking
-brainbase agent pull --run-entrypoint
-```
-
-| Flag | Description |
-| --- | --- |
-| `--force` | Overwrite local changes with the cloud version. |
-| `--run-entrypoint` | Run the entrypoint after pulling (also `BRAINBASE_RUN_ENTRYPOINT=1`). |
-| `--link` | Link this folder to the agent first, as `brainbase link --agent <id> --yes` would, then pull, in one process. |
-| `--no-tracking` | With `--link`, link without routing LLM traffic through Brainbase. |
-| `--scope <s>` | Install scope for the harness files: `global` or `project`. |
-| `--yes`, `-y` | Skip confirmation prompts. |
-
-Pull writes `.brainbase/secrets.env` (the agent's own secrets only; inherited orchestration secrets are never written locally), `.brainbase/instructions.md`, `.brainbase/playbooks/`, `.brainbase/entrypoint.sh`, and the harness MCP config including built-ins (so run `agent pull` after connecting or disconnecting a surface to pick up or drop its built-in MCP server). While Linear is connected, pull installs the built-in Linear MCP server alongside the agent's own.
-
-## `agent push`
-
-Send local manifest changes (instructions, entrypoint, playbooks, skills, MCP servers, evals, `default_model`) to the cloud. `default_model: null` clears the override. A changed `machine_kind` is always blocked. Push also stops if the active control plane does not expose an authored runtime field.
-
-```bash
-brainbase agent push
-brainbase agent push --force
-```
-
-| Flag | Description |
-| --- | --- |
-| `--force` | Overwrite cloud-side content and `default_model` conflicts with local values, and archive cloud evals missing from the manifest even when they have not been pulled; never overrides `machine_kind` immutability. |
-| `--yes`, `-y` | Skip confirmation prompts. |
+`agent push` uploads what changed here since the last pull: instructions, playbooks, skills, MCP servers, evals, secrets, the entrypoint, harness, and model. Its only flag is `--force` (overwrite the cloud's conflicting changes with the local copy).
 
 Rules push applies:
 
-- The playbooks and evals lists are authoritative: push sends the whole list, so an entry deleted from the manifest is archived in the cloud. For evals, push names what it will archive, asks first when interactive, and refuses outright if the cloud holds an eval this checkout never pulled (or one edited in the cloud since): run `agent pull` first, or `--force` to make the local list win. A manifest with no `evals` block (or `evals: []`) asserts nothing and leaves cloud evals alone, even under `--force`.
-- `capabilities.slack|meeting|github|linear` are reported state; push refuses if what is on disk disagrees with the live connection (pull first).
-- A manifest declaring a non-empty `commands`, `hooks` or `files` block is refused before contacting the control plane (reserved fields).
-- Inherited orchestration MCP servers are not part of the agent's manifest; push leaves them unchanged and warns if you edited one locally. Push replaces the agent's own secrets from `.brainbase/secrets.env` and never touches the orchestration's.
-- A pinned agent keeps running its pinned version; push says so after success. Move the pin with `agent versions pin <version>` or `agent versions unpin`.
-- Nothing to push prints `Nothing to push — local is in sync with the cloud.` and exits 0.
-- A `409` from the control plane is a `base_revision` conflict: pull, then push again.
+- What the cloud has and this folder never pulled is kept, secrets included. A skill or MCP server is removed only when you delete it from `brainbase.agent.yaml`, and a secret only with `agent secret unset`.
+- Push stops when the cloud changed the same thing; pull first, or `--force` to make the local copy win.
+- The `evals` list is authoritative: an eval deleted from the manifest is archived in the cloud (past verdicts are kept, and re-adding the slug restores it). Push names what it will archive, and stops if the cloud holds an eval this checkout has not pulled. A manifest with no `evals` block, or `evals: []`, asserts nothing and leaves cloud evals alone.
+- `default_model: null` clears the model override. A changed `machine_kind` is always blocked, `--force` included.
+- A pinned agent keeps running its pinned version after a push; move the pin with `agent version pin <version>` or `agent version unpin`.
 
-## `agent delete <id>`
-
-Permanently deletes a cloud agent and every task it has run. Cannot be undone. The id is required and never taken from the linked folder. Find ids with `agent list`.
+`agent status` compares this folder with the cloud agent and shows what would push, what would pull, and which manifest blocks are ignored, changing nothing. It takes no flags of its own; `--json` prints the whole report.
 
 ```bash
-brainbase agent delete <agent-id>
-brainbase agent delete <agent-id> --yes
-brainbase agent delete <agent-id> --yes --json
-```
-
-| Flag | Description |
-| --- | --- |
-| `--yes`, `-y` | Delete without the prompt. Required with no terminal; without it the command exits 1 naming the flag. |
-| `--json` | Print `{ id, kind, name, deleted }` and nothing else. Requires `--yes`. |
-
-Tasks are deleted one at a time and deletion stops at the first still-running task (the ones reached before it are already gone). Find running tasks with `brainbase task list --agent <id>` and stop each with `brainbase task stop <task-id>` first; deleting never stops a task. An agent with a benchmark run in progress is refused. If the folder you ran in is linked to the deleted agent, run `brainbase unlink`, after which `brainbase agent create` can recreate the agent from `brainbase.agent.yaml`.
-
-## `agent status`
-
-Preview what would push and what would pull, changing nothing. Distinguishes a blocked `machine_kind` mismatch, cloud provider drift, local or cloud `default_model` drift, and a two-sided model conflict. Lists the evals a push would archive and whether a push would be refused because of unpulled cloud eval changes. Also lists inherited orchestration secrets (by name) with conflicts and overrides flagged, inherited orchestration MCP servers (flagging an override or suppression), and reserved blocks as `ignored`. A judge named by name in `evals` reads as locally modified until the first push rewrites it to an id.
-
-```bash
-brainbase agent status
+brainbase agent pull <agent-id> --link --yes
 brainbase agent status --json
+brainbase agent push
 ```
 
-| Flag | Description |
+## `agent delete`
+
+`agent delete <agent>` permanently deletes the agent and every task it has run; it cannot be undone. Name it by id or by name: it is never taken from the linked folder or the default agent. It asks first at a terminal; `--yes` skips that, and without a terminal, or with `--json`, `--yes` is required. `--json` prints `{"id", "kind", "name", "deleted"}`.
+
+Stop the agent's running tasks first (`brainbase task list`, `brainbase task stop <task>`): a running task halts the delete partway. A self-loop tree that is still running, or whose stop has not finished, makes deletion return `enrollment_retained` naming the tree's root task; stop it with `brainbase task stop <root> --tree` and delete again. If the folder you ran in is linked to the deleted agent, run `brainbase unlink`.
+
+## `agent unpack`, `agent env`, and `brainbase run`
+
+`agent unpack` writes the claimed agent's skills, MCP servers, instructions, and files where the harness reads them (`CLAUDE.md`, `.claude/`, `.mcp.json`, and so on), from the manifest in this folder. The platform runs it in every sandbox. Layouts per harness: `references/harnesses-and-sync.md`.
+
+| `agent unpack` flag | Description |
 | --- | --- |
-| `--json` | Machine-readable report. `evals.archive` lists what a push would archive; `evals.pushBlocked` is true when a push would be refused; `ignored` lists reserved blocks. |
+| `--harness <id>` | Harness layout to write (default: the manifest's). |
+| `--acp` | Write no native MCP config: the harness gets MCP servers through ACP. |
+| `--scope <global\|project>` | Where registry templates install. |
 
-Exits 1 when it cannot reach the control plane, with `--json` or without, so an unreachable control plane never reads as "in sync". Precondition: the folder is linked.
+`agent env` prints this folder's secrets as shell exports, read from `.brainbase/secrets.env` (written by `agent pull`). `--shell <sh|fish>` picks the format (default: from `$SHELL`); `--json` prints the secrets as one object, so treat that output as secret.
 
-## `agent eval list|runs`
-
-Read-only. `list` shows the eval definitions the cloud holds; `runs` shows verdicts newest first with the judge's reasoning, quotes and task. Definitions are declarative (edit `evals` in the manifest, then `agent push`); there is no run command, the platform scores each finished turn. Model-based evals spend credits (see `brainbase-evals`).
+`brainbase run <command...>` loads `.brainbase/secrets.env` into the environment and runs the command with it, passing every argument and the exit code through untouched (brainbase's own flags included). `brainbase run -- <command>` works too.
 
 ```bash
-brainbase agent eval list
-brainbase agent eval list --archived
-brainbase agent eval runs --limit 20
-brainbase agent eval runs --task-id <task-id> --json
+eval "$(brainbase agent env)"
+brainbase agent env --shell fish | source
+brainbase run bash .brainbase/entrypoint.sh
 ```
 
-| Flag | Description |
-| --- | --- |
-| `--archived` | `list` only. Also show archived evals, marked `(archived)`, `status: archived` in JSON. |
-| `--task-id <id>` | `runs` only. Narrow to one task. |
-| `--limit <n>` | `runs` only. 1–200, default 50. |
-| `--json` | Machine-readable output. |
+## `link`, `unlink`, `status`, `sync`, and tracking
 
-In `--json`, a verdict's `status` reports whether the judge ran, not what it decided: a failed binary eval is `status: "passed"` with `passed: false`; `status: "errored"` means the judge itself failed and verdict fields are empty.
-
-## `agent unpack`
-
-Install the claimed agent into a harness layout, writing CLAUDE.md, `.claude/`, playbooks and the rest into the paths the harness reads at runtime (see `references/harnesses-and-sync.md`). Runs offline inside a sandbox, which is why connection flags stay in the manifest. Writes `.brainbase/resolved-mcps.json` and `.brainbase/installed-mcps.json`. Precondition: a manifest with an `id`.
-
-```bash
-brainbase agent unpack --harness claude-code
-brainbase agent unpack --scope project
-```
-
-| Flag | Description |
-| --- | --- |
-| `--harness <id>` | Target harness (e.g. `claude-code`, `codex`, `kafka`). |
-| `--scope <s>` | `global` or `project`. |
-
-## `agent env` and `brainbase run`
-
-Both work from `.brainbase/secrets.env` and need no Brainbase auth (they work with an expired session).
-
-```bash
-eval $(brainbase agent env)          # load secrets into this shell
-brainbase agent env --shell fish
-brainbase run npm test               # run a command with secrets loaded
-brainbase run -- python main.py --verbose
-```
-
-| Flag | Description |
-| --- | --- |
-| `--shell <sh\|fish>` | `agent env` output format; auto-detected from `$SHELL`. |
-
-`run` passes every argument after the command through verbatim and forwards the child's exit code (`2` no command given, `127` not found on PATH, `1` could not start; signals are re-raised). Inherited orchestration secrets are not in `secrets.env`, so set them yourself for local runs.
-
-## `link` / `unlink` / `status`
-
-`link` attaches the current folder to an existing cloud agent (interactive by default); `status` shows what it is linked to and says when the cloud has changed since your last sync; `unlink` disconnects. `link` and `status` print the console link `<console>/agents/<agent>`. `link` mints an agent key (`bb_live_…`) so the sandbox can call back; `unlink` revokes it. Tracking is on by default at link time.
-
-```bash
-brainbase team list                  # which teams can I use?
-brainbase agent list --team <id>     # which agents are in one?
-brainbase link                       # interactive
-brainbase link --agent <id> --yes    # non-interactive
-brainbase link --agent <id> --no-tracking
-brainbase status
-brainbase unlink
-```
-
-| Flag | Applies to | Description |
+| Command | What it does | Flags |
 | --- | --- | --- |
-| `--agent <id>` | link | Attach to this agent non-interactively. |
-| `--no-tracking` | link | Do not route LLM traffic through Brainbase. |
-| `--yes`, `-y` | link, unlink | Skip confirmations. Required without a terminal (unlink, and link's unlink / re-link paths are destructive). |
+| `brainbase link` | Attaches this folder to an existing agent: writes the agent's id into `brainbase.agent.yaml` and, unless `--no-tracking`, points this folder's harness at Brainbase with a new API key so its conversations show up under the agent. | `--agent`, `-a <id>` (asked for at a terminal when left out), `--no-tracking` |
+| `brainbase unlink` | Disconnects this folder; the cloud agent stays. Revokes the folder's API key and restores the harness config tracking changed. Asks first; `--yes` skips the question. `--json` prints the folder afterwards. | none |
+| `brainbase status` | The linked agent, whether the cloud changed since the last sync, and the templates installed here. `--json` prints `{"linked", "agent", "synced", "drift", "templates"}`. | none |
+| `brainbase sync` | Pulls the linked agent's cloud components into this folder's harness layout, using the per-component hashes in `.brainbase/sync-state.json` and preserving local edits. | `--harness <id>`, `--scope <global\|project>` |
 
-## `sync` and tracking
+Tracking routes a harness's LLM traffic through Brainbase so sessions are searchable and attributed to the agent. Only `claude-code` and `codex` can be tracked; other harnesses reroute nothing even with tracking on. It is on by default at `link` (`--no-tracking` skips it) and opt-in when claiming with `agent create --track`. The proxy host is `BRAINBASE_PROXY_URL`; see `brainbase-llm-gateway`.
 
-`sync` reconciles a linked folder with the cloud, pulling skills and instructions a teammate updated while preserving local edits, using the per-component hashes in `.brainbase/sync-state.json`. Nothing new to bring in exits 0 with an informational line. Precondition: the folder is linked.
-
-```bash
-brainbase sync
-brainbase sync --harness claude-code --scope project
-```
-
-Tracking is opt-in routing of a harness's LLM traffic through Brainbase so sessions are searchable and attributed to the agent. Only `claude-code` and `codex` can be tracked; other harnesses reroute nothing even with tracking on. Opt in with `agent create --track` or at `link` (on by default; `--no-tracking` skips). The proxy host is `BRAINBASE_PROXY_URL`; see `brainbase-llm-gateway` for the model proxy itself.
-
-After `agent versions restore` the cloud moves and the folder does not: run `agent pull` before editing or pushing again.
-
-## Runtime configuration (`machine_kind`, `default_model`)
+## Runtime configuration in the manifest
 
 ```yaml
 schema: 1
 machine_kind: daytona
-default_model: gpt-5.6-terra
+default_model: <model-id>
+runtime_mode: auto
+self_delegation_concurrency_limit: 2
 agent:
   name: Repo Assistant
 ```
 
-Both optional. `machine_kind` selects the sandbox provider at `agent create` (non-empty string; omit to let the platform choose) and is immutable afterwards: a local change blocks push, pull refuses to discard the edit without `--force`, and a cloud-side provider change is pull drift to accept. `default_model`: omit to leave unmanaged, set a model id to create or update the override, `null` to clear it. Ids: up to 128 characters of letters, digits, `.`, `_`, `-`, `:`, `/`. If local and cloud both changed, push stops unless `--force`. Both writes require the MAS `/v2/cli` control plane; the legacy `BRAINBASE_API_URL` path refuses them. Schedules are not agent-level: declare them in `brainbase-orchestration.yaml`. Model ids and defaults per harness: `brainbase-llm-gateway`. Providers: `brainbase-sandboxes`.
+| Field | Rule |
+| --- | --- |
+| `machine_kind` | Sandbox provider, applied when `agent create` claims the manifest. Immutable afterwards: a local change blocks push, and pull refuses to discard the edit without `--force`. A cloud-side change is pull drift to accept. |
+| `default_model` | Omit to leave unmanaged, set a model id to create or update the override, `null` to clear it. Ids: up to 128 letters, digits, `.`, `_`, `-`, `:`, or `/`. If local and cloud both changed, push stops unless `--force`. |
+| `runtime_mode` | `fixed` or `auto` (CLI 0.58.0 and later). Omit to preserve the remote mode. Pull writes the key only for remote Auto. An organization that is not enabled gets `runtime_auto_disabled`. Same setting as `agent runtime set --mode`. |
+| `self_delegation_concurrency_limit` | Managed children at once across a new tree. `null` is Unlimited; omitted uses the global default of 4. A running tree keeps the limit it started with. Same setting as `agent runtime set --children`. |
 
-## The entrypoint
+Schedules are not agent-level: declare them in `brainbase-orchestration.yaml`. Field-by-field manifest reference: `references/agent-manifest.md`. Model ids: `brainbase-llm-gateway`. Providers and sizes: `brainbase-sandboxes`.
 
-`entrypoint` (`file`, `commands`, or `text`) is bash that runs in the sandbox after secrets load and `agent pull` completes, before the in-VM runner launches. `agent pull` resolves it into `.brainbase/entrypoint.sh` (0755) and only writes it; `--run-entrypoint` or `BRAINBASE_RUN_ENTRYPOINT=1` executes it during the pull with output in `.brainbase/entrypoint.log`.
+## `agent instructions` and `agent entrypoint`
 
-## `agent versions`
+The entrypoint is a bash script that runs in each task's sandbox before the agent starts. Both groups edit the cloud agent directly; in a linked folder, run `agent pull` afterwards so the manifest matches.
 
-Brainbase saves a version a few seconds after each change (web app, `agent push`, or API). These commands act on the linked agent unless `--agent <id>`, and act as you: a sandbox or agent credential is refused. A version is named by number (`12` or `v12`) or id. Every subcommand takes `--json` (JSON only, never prompts; human guidance goes in a `notes` array; failures are `{"error": {code, reason, message, details}}` where `details` holds `status`, `retry_after`, and for a partial restore `sections` and `warnings`; local refusals have code `invalid_input` with reasons such as `confirmation_required`, `agent_not_specified`, `invalid_version_ref`).
+| Command | What it does |
+| --- | --- |
+| `agent instructions get` | Prints the instructions as plain text (nothing, with a note, when there are none). |
+| `agent instructions set [text...]` | Replaces the whole text with the words given, or with `--file`, `-f <file\|->` (wins over words; `-` reads stdin). The same write `agent push` makes; refused when the agent changed since it was read. Prints how many characters were saved. |
+| `agent instructions edit` | Opens the text in `$VISUAL` or `$EDITOR` (`vi` if neither) and saves on close. Nothing is saved if unchanged or the editor fails. Needs a terminal; in scripts use `set --file`. |
+| `agent entrypoint get` | Prints the script as plain text. |
+| `agent entrypoint set [text...]` | Replaces the script, with the same `--file`, `-f <file\|->` rule. Applies to sandboxes started afterwards. |
+| `agent entrypoint edit` | Same editor behaviour as `instructions edit`. |
+| `agent entrypoint clear` | Saves an empty script. It does not ask first; keep a copy with `brainbase agent entrypoint get > setup.sh`. |
+
+In a manifest, `entrypoint` is a file, a list of commands, or inline text; `agent pull` resolves it into `.brainbase/entrypoint.sh` and only writes it. `--run-entrypoint` or `BRAINBASE_RUN_ENTRYPOINT=1` (sandboxes set it) executes it during the pull, with output in `.brainbase/entrypoint.log`.
+
+## `agent playbook`
+
+A playbook is named by its title (any case), slug, or id.
+
+| Command | What it does | Flags |
+| --- | --- | --- |
+| `agent playbook list` | Title (with emoji), slug, and description. `--json` prints `[{"slug", "title", "description", "icon", "id", "body"}]`. | none |
+| `agent playbook get <playbook>` | Title, description, and the full body. | none |
+| `agent playbook create <title>` | Adds a playbook. Without `--file`, at a terminal, `$EDITOR` opens on an empty file; an empty body is refused. | `--file`, `-f <file\|->`, `--description`, `-d <value>`, `--icon <emoji>` |
+| `agent playbook update <playbook>` | Only the fields you pass change. With no flags at all the body opens in `$EDITOR`; with only `--title`, `--description`, or `--icon` the body is kept. | `--file`, `-f`, `--description`, `-d`, `--icon`, `--title <value>` |
+| `agent playbook delete <playbook>` | Archives it (it no longer appears in the list). Destructive: asks first; `--yes` required without a terminal. | none |
+
+## `agent skill`
+
+Registry skills installed on the cloud agent. Skills installed into a local folder are `brainbase skill …` (`references/commands-registry.md`).
+
+| Command | What it does |
+| --- | --- |
+| `agent skill list` | Each installed registry skill as `creator/slug` with its version. `--json` prints `[{"skill", "version"}]`. |
+| `agent skill install <creator/slug[@version]>` | Without a version, installs the latest published one and pins it. Installing a skill already there replaces its version. Fails when the registry has no such skill. |
+| `agent skill uninstall <creator/slug>` | Destructive: asks first; `--yes` required without a terminal. A version after `@` is ignored. |
+
+## `agent secret`
+
+Values are never printed. Do not put a value on the command line; there is no flag for it.
+
+| Command | What it does |
+| --- | --- |
+| `agent secret list` | The agent's own secret names, then the ones inherited from its orchestrations, with where each comes from. A name both define is listed once, as the agent's. `--json` prints `[{"name", "from"}]`. |
+| `agent secret set <NAME>` | Name in `UPPER_SNAKE_CASE`. The value is read from stdin with `--value-stdin`, or asked for (hidden) at a terminal. |
+| `agent secret unset <NAME>` | Destructive: asks first; `--yes` required without a terminal. Only the agent's own secrets; inherited ones are removed on the orchestration. |
 
 ```bash
-brainbase agent versions list
-brainbase agent versions list --wait --timeout 120
-brainbase agent versions show v12
-brainbase agent versions diff v12
-brainbase agent versions diff v11 v12
-brainbase agent versions diff v11 --current
-brainbase agent versions label v12 "baseline" --description "Before the escalation rewrite"
-brainbase agent versions restore v12 --dry-run
-brainbase agent versions restore v12 --yes
-brainbase agent versions pin v12 --yes
-brainbase agent versions unpin --yes
+<secret-manager-read-command> | brainbase agent secret set STRIPE_KEY --value-stdin
 ```
 
-### list
+## `agent evaluation`
 
-Every version newest first: number, kind (`auto`, or `rollback` for one made by a restore), label, age, summary. Header names the pinned version; the pinned row is marked `*`. Whole history, no paging; `--json` emits `{ items, pin, capture_pending }`. A version is saved once an edit settles (a few seconds, up to a minute when playbooks change); until then the list says an edit is still being saved. After a push, run `list --wait` before pinning the version you just made.
+An evaluation is named by slug or id. The same rules apply as to the `evals:` block `agent push` sends, so an evaluation changed here should also be pulled into a linked folder before the next push. Concepts and verdict meaning: `brainbase-evals`.
 
-| Flag | Description |
+| Command | What it does | Flags |
+| --- | --- | --- |
+| `agent evaluation list` | Each evaluation with whether it is on, its result shape, judge, and criteria. Archived ones are not scored and are left out by default. | `--archived` |
+| `agent evaluation get <evaluation>` | Id, whether it is on, judge model or judge agent, result shape, allowed values, and full criteria. Works on archived ones too. | none |
+| `agent evaluation create <slug>` | Needs criteria. Switched on unless `--disabled`. Slug is short kebab-case. | `--criteria <text>`, `--criteria-file <file\|->`, `--judge-model <id>`, `--output <binary\|rating\|classification>`, `--value <value>` (repeat, classification only), `--icon <emoji>`, `--disabled` |
+| `agent evaluation update <evaluation>` | Only the flags you pass change; pass at least one. Switching to a classification needs `--value`, and leaving one clears its values. | the `create` flags except `--disabled`, plus `--slug <value>`, `--enable` / `--no-enable` |
+| `agent evaluation delete <evaluation>` | Destructive: asks first. Its past results are deleted with it. | none |
+| `agent evaluation run <evaluation> [prompt...]` | Spends credits: starts a new task on the agent with the prompt and judges it. Asks first. Prints the task id. | `--prompt-file <file\|->`, `--model <id>` |
+| `agent evaluation run list` | Verdicts newest first across all evaluations: pass, fail, a rating out of 5, or a category, with the task and the reasoning. | `--evaluation`, `-e <slug\|id>`, `--task-id <id>`, `--limit <n>` |
+
+```bash
+brainbase agent evaluation create politeness --criteria "Replies are polite and concise" --output binary
+brainbase agent evaluation run politeness "A customer asks why their refund is late"
+brainbase agent evaluation run list --task-id <task-id> --json
+```
+
+A task under blind human review shows one "evals hidden during human review" row in place of its verdicts. Deleting through the CLI removes results; removing an entry from the manifest and pushing only archives.
+
+## `agent version`
+
+Brainbase saves a version after each change to the agent. A version is named by number (`12` or `v12`), id, or label.
+
+| Command | What it does | Flags |
+| --- | --- | --- |
+| `agent version list` | Every version newest first, with kind, label, when it was saved, and a summary; the pinned one is starred. | `--wait` (first wait until the latest edit is saved as a version), `--timeout <seconds>` (with `--wait`, default 120) |
+| `agent version get <version>` | Number, id, kind, label, description, summary, when and by whom it was saved, where it came from, and whether new tasks run it. | none |
+| `agent version diff <version> [other]` | One version: what it changed from the one before. Two: from the first to the second. Prints each changed section with added and removed lines and before-and-after values. | `--current` (compare with the newest) |
+| `agent version label <version> [label...]` | The words after the version become its label; quotes are optional. What you leave out stays. | `--description`, `-d <value>`, `--clear-label`, `--clear-description` |
+| `agent version restore <version>` | Destructive: puts instructions, skills, tools, and playbooks back to that version for everyone, saved as a new version. Asks first, and always previews, so a paused or missing version is refused before anything changes. | `--dry-run` (only list the warnings; needs no `--yes`) |
+| `agent version pin <version>` | Destructive: new tasks run this version. Asks first. Moves the pin only from the one it read, so a pin someone changed meanwhile is refused. | none |
+| `agent version unpin` | Destructive: new tasks follow the live configuration again. Asks first. An agent that is not pinned is left alone and the command succeeds. | none |
+
+```bash
+brainbase agent version list --wait
+brainbase agent version diff 3 7
+brainbase agent version restore 12 --dry-run
+brainbase agent version pin 12 --yes
+```
+
+- A pin freezes instructions, entrypoint, installed skills, tools, playbooks, harness, and default model. Secrets, credentials, machine settings, permission rules, connections, and skill contents always stay current. Tasks already running keep the version they started with.
+- After a push, run `agent version list --wait` before pinning the version you just made.
+- A restore changes the cloud only: run `brainbase agent pull` afterwards in a linked folder, before editing or pushing again. A pinned agent keeps running its pinned version until unpinned.
+
+## `agent filesystem`
+
+The shared filesystem is a folder mounted at `/workspace/Shared` in every task of the agent, including the copies a self-loop agent spawns. It is off on a new agent.
+
+| Command | What it does | Flags |
+| --- | --- | --- |
+| `agent filesystem status` | Whether it is on. `--json` prints `{"agent_id", "shared_folder_enabled"}`. | none |
+| `agent filesystem enable` / `disable` | On: tasks created from now on mount it; running tasks keep the sandbox they have. Off: new tasks do not mount it; its files are kept. | none |
+| `agent filesystem list [path]` | Names and types under the folder (default: the root) as a tree. `--json` prints the tree as the server sent it, every page joined. | `--depth <0-12>`, `--sizes` (`--sizes=false` never reads sizes) |
+| `agent filesystem get <path>` | Writes the file to stdout exactly as stored, so binary files can be piped. `--json` needs `--output` and prints `{"path", "output", "size"}`. | `--output`, `-o <file>` |
+| `agent filesystem upload <file> [path]` | One local file, 25 MB at most, under its own name at the root, or to `<path>`; a `<path>` ending in `/` names a folder. An existing file there is replaced. | none |
+| `agent filesystem delete <path>` | Destructive: deletes it for every task of the agent; a folder goes with everything in it. Asks first; `--yes` required without a terminal or with `--json`. `--json` prints `{"path", "deleted"}`. | none |
+
+`list` details: `--depth 1` lists one folder, following its pages (up to 100); a tree cut short says so. `--sizes` reads file sizes with a three-second budget, and listings of up to eight files try that on their own. A size that could not be read is left out of the text and `null` in `--json`, never 0.
+
+## `agent memory`, `agent browser`
+
+Each group has `status`, `enable`, and `disable`, and takes only `--agent`. The switch applies to new tasks of the agent.
+
+| Group | `--json` shape | Note |
+| --- | --- | --- |
+| `agent memory status\|enable\|disable` | `{"agent_id", "memory_enabled"}` | Turning memory off keeps what the agent remembered. See `brainbase-memory`. |
+| `agent browser status\|enable\|disable` | `{"agent_id", "browser_enabled"}` | See `brainbase-tools`. |
+
+## `agent runtime`, `agent warm-sandboxes`
+
+`agent runtime get|set` reads and changes the self-loop runtime settings, also set on the agent's Swarms page in the web app, without editing the manifest. To let an agent spawn copies of itself at all, it needs a self-loop in an orchestration: `brainbase orchestration self-loop set <member>`. `--json` prints `{"agent_id", "runtime_mode", "children_running_at_once", "self_delegation_concurrency_supported", "shared_folder_enabled"}`.
+
+| `agent runtime set` flag | Description |
 | --- | --- |
-| `--agent <id>` | The agent. Defaults to the linked one. |
-| `--wait` | First wait until the latest edit is saved as a version. |
-| `--timeout <seconds>` | With `--wait`, default 120. Exits 1 if still saving. |
-| `--json` | JSON only. |
+| `--mode <fixed\|auto>` | `fixed`: copies run on the agent's own harness and model. `auto`: the task picks them per copy. |
+| `--children <n\|unlimited\|default>` | How many copies may run at once; `default` clears the agent's own limit. A tree that is already running keeps the limit it started with. |
+| `--shared-folder <on\|off>` | Mount the agent's shared folder in its tasks. |
 
-`show <version>` prints number, id, kind, label, description, summary, when and by whom (`user`, `agent` or `service`, plus id), where the change came from, and whether it is pinned.
+`set` changes only what you pass; with no flags it shows the settings, as `get` does.
 
-### diff <version> [<version>]
+`agent warm-sandboxes get|set` controls how many booted sandboxes the agent keeps ready, 0 to 3. A new task by anyone who may run the agent takes a ready one and starts in seconds. Each idle one bills the agent's payer at the running sandbox rate, about 800 credits a day at size L, so confirm before raising the count. Not available for GPU, pinned, shared-folder, or non-default-provider agents, or on every account yet. `--json` prints `{"agent_id", "size", "ready", "booting"}`, and `"max_size"` when reported.
 
-Section by section as the web app shows it: text line by line, configuration field by field, lists entry by entry. `diff v12` compares with the version before; the first version reads as all added. `diff v11 v14` is v11 to v14. `--current` compares one version with the newest. Unchanged text folds to three lines around each change; identical configurations print `none` (a version saved only because a secret value changed looks like this, since secret values are never part of a version); text too long to compare prints line counts. `--json` carries `from`, `to`, `diff.sections`, `totals`, `identical`, `initial`.
-
-### label <version> [<label>]
-
-Name or describe a version; omitted parts stay. Never asks. Label 1–120 characters, description at most 500. Flags: `--description <text>`, `--clear-label`, `--clear-description`.
-
-### restore <version>
-
-Puts the agent back the way it was in that version, for everyone. Saved as a new `rollback` version, so restoring the previously newest version undoes it. Previews warnings first (secrets added since, MCP credentials that need setting again), then asks.
-
-| Flag | Description |
+| `agent warm-sandboxes set` flag | Description |
 | --- | --- |
-| `--dry-run` | Print the warnings and stop. Writes nothing, needs no `--yes`. |
-| `--yes`, `-y` | Skip confirmation. Required with no terminal and with `--json`. |
-| `--json` | JSON only. |
+| `--count <0-3\|off>` | How many to keep ready; `0` or `off` turns them off. With no `--count` it shows the setting, as `get` does. |
 
-Result lists each section applied with rows created, updated, deleted, skipped. A restore that stops partway exits 1 naming the applied sections; run it again to finish. If Brainbase asks to retry later, the wait is printed and the command does not retry on its own. If no answer arrives, run `agent versions list` and look for a new rollback version before trying again. Restore changes the cloud, not the folder: `agent pull` afterwards. A pinned agent keeps running the pinned version until unpinned.
+## Names that changed since the 2026-11-03 snapshot
 
-### pin <version> / unpin
+The 0.70.5 command list carries no aliases for these older names, so use the current ones.
 
-Pin makes new tasks run that version until unpinned. A pin freezes instructions, entrypoint, installed skills, tools, playbooks, harness and default model; secrets, credentials, machine settings, permission rules, connections and skill contents stay current. Running tasks keep their version. Both ask first and need `--yes` with no terminal or `--json`; both name the current pin and change it only while it is still that version (if someone moved it, nothing changes and the exit is 1; from CLI v0.53.0 per changelog, 2026-10-30). Unpinning an unpinned agent exits 0 with `changed: false` in JSON. `task create --version` overrides a pin for one task.
-
-## Removed: `brainbase publish`
-
-Use `brainbase agent push`. The old name resolves only to point you there and exits non-zero.
-
-## Changelog notes
-
-- 2026-10-30, Developer Updates: `agent versions` family, `task create --version`, `agent list --all-teams`, `brainbase status` reports cloud changes since last sync, confirmations on `agent delete`.
-- 2026-09-03, Developer Updates: `agent init` scaffolding, `capabilities.memory`/`browser` pushable, evals block synced by push/pull/status, no silent confirmations without a terminal, no pushing over unseen cloud data.
-- 2026-09-01, Share Secrets Across an Orchestration's Agents: `agent status` lists inherited secrets and conflicts.
-- 2026-08-21, Developer Updates: push refuses manifests with `commands`/`hooks`/`files` instead of dropping them; `team list` and `agent list` added; browser login via short code (works over SSH and in containers).
-- 2026-06-12, Developer Updates: `agent push` writes playbooks; unpinned registry skills resolve to latest on push.
+| Older name | Current command |
+| --- | --- |
+| `agent versions list\|diff\|label\|restore\|pin\|unpin` | `agent version list\|diff\|label\|restore\|pin\|unpin` |
+| `agent versions show <version>` | `agent version get <version>` |
+| `agent eval list` | `agent evaluation list` |
+| `agent eval runs` | `agent evaluation run list` |
+| `agent create --name <name>` | `agent create <name>` (creates directly), or `agent init --name <name>` then `agent create` (claims the folder) |
+| `agent connections` | `agent connection list` (see `references/commands-connections.md`) |

@@ -38,7 +38,7 @@ Facts here come from the docs snapshot of 2026-11-03 at https://docs.brainbasela
 - Declarative `default_model` writes from the CLI need the MAS `/v2/cli` control plane. With `BRAINBASE_API_URL` pointing at the legacy KLS `/api/cli` surface the CLI refuses them before sending.
 - Never type, print or commit AWS keys, Bedrock API keys, or vendor keys. They go into the console forms (Settings or the agent's Secrets page), `.brainbase/secrets.env`, or the `secrets` object on the API. Placeholders only in manifests and examples.
 - The catalog changes often. The docs snapshot and the changelog disagree on the current default (docs: Claude Opus 5 on Claude Code, GPT-5.6 Sol elsewhere; changelog 2026-10-27: Claude Opus 5.5 on Claude Code, GPT-6 Sol elsewhere; changelog 2026-10-30: accounts on free signup credits default to a model those credits can run). Call `GET /v2/models` for the answer that counts.
-- Brainbase MCP coverage: fields only. An MCP client can set `default_model` through `agents_create` and `agents_update`, and nothing else here: no tool lists models, switches a running task's model, or sets up Bring Your Own Bedrock or vendor keys. Use the CLI or API below, or give the user the console steps when the session has no shell. Tools and write rules: `brainbase-mcp-tools`.
+- Brainbase MCP coverage: tools. `models_list` lists the active models and which runtime kinds default to each; `default_model` on `agents_create` and `agents_update` sets an agent's model; `tasks_update` with `model` or `clear_model` changes the model a task's next turn runs on. Bring Your Own Bedrock and vendor keys have no MCP tool; a vendor key is a secret value, which a person sets in the console. Tools and write rules: `brainbase-mcp-tools`.
 
 ## Concepts
 
@@ -98,9 +98,11 @@ brainbase agent status            # shows default_model drift, blocked, unsuppor
 brainbase agent pull              # writes the cloud's non-null model; refuses to overwrite a local edit without --force
 ```
 
+CLI, direct: `brainbase agent update --model <id>` changes the agent's default model without a manifest (`--model default` clears it), and `brainbase model list` prints the model IDs with their providers and marks the defaults.
+
 API: `POST /v2/agents` with `"default_model": "<id>"` (`null` for no model of its own; overrides a template's model); `PATCH /v2/agents/{agent_id}` with `default_model`. Inline on a run: `POST /v2/threads` with `{"agent": {"harness": "claude_code", "model": "claude-sonnet-5", ...}}`; omit `model` for the harness default. Per task: `POST /v2/tasks` with `default_model`, or `brainbase task create --model <id>`.
 
-Pinned versions freeze the default model: after `brainbase agent versions pin`, new tasks keep the pinned model until you move or remove the pin. `brainbase task create --version v12` does the same for one task.
+Pinned versions freeze the default model: after `brainbase agent version pin <version>`, new tasks keep the pinned model until you move or remove the pin. `brainbase task create --version v12` does the same for one task.
 
 ### 3. Switch a running task's model, or return it to the agent default
 
@@ -132,7 +134,7 @@ Set `model`/`default_model` to `auto` (all models) or `auto:open` (open-weight o
 
 ### 6. Run Cursor, Factory or Qoder with your own key
 
-Add the vendor key as an agent secret (console Secrets page, `.brainbase/secrets.env` then `brainbase agent push`, `secrets` on `POST`/`PATCH /v2/agents`, or `agent.secrets` on `POST /v2/threads`) or as an orchestration secret, before starting a task: `CURSOR_API_KEY` or `CURSOR_AUTH_TOKEN`; `FACTORY_API_KEY`; `QODER_PERSONAL_ACCESS_TOKEN` or `BRAINBASE_QODER_PAT`. Without it a run returns `422` with `detail.code` `missing_required_secret` and `detail.missing` listing the accepted names. Do not set a model on these agents.
+Add the vendor key as an agent secret (console Secrets page, `.brainbase/secrets.env` then `brainbase agent push`, `brainbase agent secret set <NAME>` (the value is asked for hidden or piped with `--value-stdin`), `secrets` on `POST`/`PATCH /v2/agents`, or `agent.secrets` on `POST /v2/threads`) or as an orchestration secret, before starting a task: `CURSOR_API_KEY` or `CURSOR_AUTH_TOKEN`; `FACTORY_API_KEY`; `QODER_PERSONAL_ACCESS_TOKEN` or `BRAINBASE_QODER_PAT`. Without it a run returns `422` with `detail.code` `missing_required_secret` and `detail.missing` listing the accepted names. Do not set a model on these agents.
 
 ### 7. Track a local harness through the model proxy
 
