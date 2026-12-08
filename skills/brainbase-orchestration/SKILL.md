@@ -77,7 +77,7 @@ It lives in three places. The console has an orchestration canvas (members, edge
 2. `brainbase orchestration pull <orchestration-id> --yes` fetches the graph plus every member (`--harness <id>` for new member folders, default `claude-code`). Partial materialisation exits 1 and names the missing members; push refuses until they are pulled.
 3. Edit membership, `edges[].description`, `payload_schema`, `settings` or schedule triggers, then `brainbase orchestration status` to see drift (membership, edge fields, schedule node id / active state / config / targets, member revisions, missing checkouts, cloud revision).
 4. `brainbase orchestration push --graph-only` updates the graph without re-pushing member content; plain `push` pushes each member first, then the graph, and stops if any member fails. Push refuses when the cloud holds triggers or decisions you never pulled or that were edited since, or when `name`, `description`, `icon`, `icon_color`, `credit_limit` changed on both sides; `pull` takes the cloud's side, `--force` takes yours (confirm first).
-5. Push and status reconcile schedule and webhook triggers and decisions (CLI 0.70.5). App triggers appear in the YAML after a pull as read-only context; manage them with `brainbase orchestration trigger list|add|set|test|remove` or on the canvas.
+5. Push and status reconcile schedule and webhook triggers and decisions (CLI 0.70.5). App triggers appear in the YAML after a pull as read-only context; manage them with `brainbase orchestration trigger list|add|test|remove|set` or on the canvas.
 
 ### 3. Create and manage over the API
 

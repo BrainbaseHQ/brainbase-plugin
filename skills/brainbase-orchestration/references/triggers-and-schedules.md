@@ -14,8 +14,8 @@ External triggers start an orchestration from something outside the agent chat. 
 
 | Type | Fires from | Where it is managed |
 | --- | --- | --- |
-| Schedule | A cron schedule (the console also accepts a natural-language schedule); evaluated in UTC | Canvas, manifest `triggers[]`, `brainbase orchestration schedule list\|set\|test\|remove`, API `triggers[]` |
-| Third-party app | An app event through a connected account (for example Linear issue updates, GitHub) | Canvas, or `brainbase orchestration trigger catalog list\|get` to find an event and `brainbase orchestration trigger add\|set\|test\|remove` to manage it; the manifest shows them read-only after a pull |
+| Schedule | A cron schedule (the console also accepts a natural-language schedule); evaluated in UTC | Canvas, manifest `triggers[]`, `brainbase orchestration schedule list\|test\|remove\|set`, API `triggers[]` |
+| Third-party app | An app event through a connected account (for example Linear issue updates, GitHub) | Canvas, or `brainbase orchestration trigger catalog list\|get` to find an event and `brainbase orchestration trigger add\|test\|remove\|set` to manage it; the manifest shows them read-only after a pull |
 | Webhook | An HTTP POST of JSON to the trigger's unique URL | Canvas (changelog, 2026-10-30); `orchestration push` and `status` cover webhook triggers and `brainbase orchestration trigger fire <trigger>` fires one (CLI 0.70.5) |
 
 Modes (deploying page): each app trigger has three modes, **Off** (no events fire), **Test** (events go to the test webhook), and **Live**. Schedule triggers have only **Off** and **Live**. Test an app trigger with a low-risk event first; once the run looks clean, set it to **Live**. The 2026-10-29 changelog also mentions "a schedule in Test mode" no longer running on its schedule, so the live canvas may expose a Test state for schedules too; verify there.

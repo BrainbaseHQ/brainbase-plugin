@@ -11,12 +11,12 @@ Snapshot: 2026-12-01
 - Folder commands: `init`, `create`, `pull`, `push`, `status`
 - Cloud record: `list`, `get`, `update`, `use`, `delete`
 - `agent add|create|list|remove`
-- `edge list|set|remove`
-- `self-loop set|remove`
-- `schedule list|set|test|remove`
-- `trigger add|set|list|remove|test|fire`, `trigger catalog list|get`, `trigger run list`
+- `edge list|remove|set`
+- `self-loop remove|set`
+- `schedule list|test|remove|set`
+- `trigger add|list|remove|test|fire|set`, `trigger catalog list|get`, `trigger run list`
 - `decision get|set`
-- `secret list|set|unset`
+- `secret list|unset|set`
 - `mcp add|list|remove`
 - `memory status|enable|disable`
 - Old names
@@ -25,7 +25,7 @@ What an orchestration is, how edges become handoff tools, and what triggers do: 
 
 ## Two ways to work, and which orchestration a command acts on
 
-1. From a folder. `brainbase-orchestration.yaml` plus one checkout per member under `agents/<slug>/`. `init`, `create` (claiming), `pull`, `push`, `status`, `agent create`, and `self-loop set|remove` work on the folder.
+1. From a folder. `brainbase-orchestration.yaml` plus one checkout per member under `agents/<slug>/`. `init`, `create` (claiming), `pull`, `push`, `status`, `agent create`, and `self-loop remove|set` work on the folder.
 2. Directly on the cloud record. `get`, `update`, `agent add|list|remove`, `edge`, `schedule`, `trigger`, `decision`, `secret`, `mcp`, and `memory` take `--orchestration`, `-o <id|name>` and change the cloud at once. A change made this way is not in any folder; run `brainbase orchestration pull` before the next `push` from a folder.
 
 When `--orchestration` is not given, the target is `BB_ORCHESTRATION`, then the linked folder, then the default set with `brainbase orchestration use`, then a picker at a terminal. `orchestration delete` is the exception: it must be named.
@@ -105,7 +105,7 @@ brainbase orchestration agent remove "Refund desk" --dry-run
 | `orchestration agent create [name]` | `--from <member>` a member that hands work to the new agent (repeatable); `--to <member>` a member the new agent hands work to (repeatable); `--description`, `-d <value>` what the hand-off is for; `--schema <json>` JSON Schema of what is passed along; `--self-loop` also give it a self-loop; `--harness <id>` (default `claude-code`); `--org <id\|slug>` (default: the orchestration's); `--no-push`. | Runs in an orchestration folder. Creates the agent in the cloud, writes its folder under `agents/`, adds it to `brainbase-orchestration.yaml` with the edges, and pushes the graph. `--no-push` changes the manifest only. |
 | `orchestration agent remove <agent>` | `--dry-run`; `--orchestration`, `-o`. | Destructive. Takes the agent's hand-offs and schedule routes out too; the agent itself is kept. Asks first, except with `--dry-run`. |
 
-## `edge list|set|remove`
+## `edge list|remove|set`
 
 Hand-offs between member agents.
 
@@ -121,7 +121,7 @@ brainbase orchestration edge remove Triage "Refund desk"
 | `orchestration edge set <from> <to>` | `--description`, `-d <value>` when to hand off; `--schema <json\|file\|->` JSON Schema of the hand-off payload; `--orchestration`, `-o`. | Adds a hand-off or replaces the one between the same two agents. Leaving out `-d` saves an empty description. An agent to itself is a self-loop: use `orchestration self-loop set`. |
 | `orchestration edge remove <from> <to>` | `--orchestration`, `-o`. | Destructive. Both agents stay in the orchestration. |
 
-## `self-loop set|remove`
+## `self-loop remove|set`
 
 A self-loop is the edge from an agent to itself; a task on it can start copies of itself to work in parallel. Self-delegation is available only in organizations it is enabled for; the server refuses with `self_edge_disabled` otherwise. Both commands run in an orchestration folder and push the graph.
 
@@ -137,7 +137,7 @@ brainbase orchestration self-loop remove researcher --yes
 
 Runtime mode and the limit on children running at once are agent settings: `brainbase agent runtime get|set` (`references/commands-agent.md`). The tree a self-loop produces is read with `brainbase task tree` and `brainbase board …`.
 
-## `schedule list|set|test|remove`
+## `schedule list|test|remove|set`
 
 Schedule triggers. Cron is standard 5-field cron, in UTC.
 
@@ -199,7 +199,7 @@ brainbase orchestration decision get > d.json && $EDITOR d.json && brainbase orc
 
 The sources do not document the JSON shape beyond "what `decision get` prints"; read it with `get` rather than writing one from scratch.
 
-## `secret list|set|unset`
+## `secret list|unset|set`
 
 Secrets shared by members: member agents inherit every secret listed. Values are never shown.
 
