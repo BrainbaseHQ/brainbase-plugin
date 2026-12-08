@@ -20,15 +20,15 @@ Handoffs to Cloudflare agents can include workspace files. Brainbase prepares th
 
 ## Orchestration secrets
 
-An orchestration secret is defined once on the orchestration and injected as an environment variable into every member agent's sandbox at runtime, alongside that agent's own secrets. Use one when several agents in the same process need the same credential (a `GITHUB_TOKEN`, a shared API key). Shipped as changelog 2026-09-01.
+An orchestration secret is defined once on the orchestration and injected as an environment variable into every member agent's sandbox at runtime, alongside that agent's own secrets. Use one when several agents in the same process need the same credential (a GitHub token, a shared API key). Shipped as changelog 2026-09-01.
 
 Console: open the orchestration's Secrets page, click Add secret, enter an uppercase key and the value, save. The value is hidden from then on; only the key name is shown. API: `PATCH /v2/orchestrations/{orchestration_id}/secrets` with `set` / `remove` (see `references/api.md`). CLI: `brainbase orchestration secret list` (names only), `secret set <NAME>` (the value is asked for hidden, or piped with `--value-stdin`) and `secret unset <NAME>`.
 
 | Rule | Detail |
 | --- | --- |
-| Every member inherits | Each agent receives the orchestration's secrets in its sandbox environment, on top of its own; read them the normal way (`process.env.GITHUB_TOKEN`). |
+| Every member inherits | Each agent receives the orchestration's secrets in its sandbox environment, on top of its own; read them the normal way (`process.env.NAME`). |
 | Write-only | After a value is saved, no page, API response, or CLI command returns it again. Only key names come back. Encrypted at rest. |
-| Key format | `^[A-Z][A-Z0-9_]*$`. `GITHUB_TOKEN` is valid, `github-token` is not. |
+| Key format | `^[A-Z][A-Z0-9_]*$`. `CRM_BASE_URL` is valid, `crm-base-url` is not. |
 | Reserved names | The platform's provisioning keys (for example `BRAINBASE_TOKEN`, `BB_TASK_KEY`, `MEDIA_API_KEY`) are rejected so a secret cannot shadow them. The agent secrets page lists more reserved platform variables (`BRAINBASE_TASK_ID`, `BRAINBASE_AGENT_ID`, `BRAINBASE_API_URL`, `BRAINBASE_SHARED_DIR`, `PROXY_BASE_URL`, `IS_SANDBOX`); avoid the `BRAINBASE_` prefix. |
 | Who can write | A credential that can publish (a `bbpat_` PAT with `publish`, an OAuth-connected MCP client, or a signed-in session) plus membership in the orchestration's group. A credential scoped to a single agent or task, such as one planted inside a running sandbox, is always refused, even with `publish`. |
 | Scope | A secret belongs to a single agent or a single orchestration; an orchestration's secrets reach only its members. Nothing is shared implicitly across teams or workspaces. Injection uses a narrow agent-scoped credential: a run can reach only its own secrets plus those it inherits. |

@@ -78,7 +78,7 @@ brainbase orchestration list --team <team-id> --json | jq -r '.[].id'
 | `--org <id-or-slug>` | List within this organization. Omitted, the CLI selects a lone one automatically and otherwise asks. |
 | `--team <id>` | List within this team. |
 | `--all` | List every team of every organization you are in. |
-| `--json` | Print the orchestration array and nothing else. Never prompts; pass `--team <id>` when the choice is ambiguous. |
+| `--json` | Print the orchestration array and nothing else. Never prompts; supply `--team <id>` when the choice is ambiguous. |
 
 ## `brainbase orchestration pull [id]`
 
@@ -210,7 +210,7 @@ Under `--json`, destructive commands (`delete`) need `--yes` as well, because `-
 
 The bare `GET` returns the orchestration with its members and edges but no per-member manifests. The `/manifest` variant inlines every member's full agent manifest under `members[].manifest`, which is what `orchestration pull` consumes in a single round trip.
 
-`PUT` is a partial update, with one exception: `members` and `edges` are whole-replace. Omit them to leave them unchanged; send `[]` to clear them. Pass `base_revision` for the same conflict protection the agent manifest has. Every declared member must already have access to the parent team, or the request is refused with `400`.
+`PUT` is a partial update, with one exception: `members` and `edges` are whole-replace. Omit them to leave them unchanged; send `[]` to clear them. Supply `base_revision` for the same conflict protection the agent manifest has. Every declared member must already have access to the parent team, or the request is refused with `400`.
 
 MAS also serves this router under `/api/cli` (one implementation, two prefixes). Setting `BRAINBASE_API_URL` is different: it means the legacy KLS control plane, and on that path the CLI refuses orchestration creation and schedule-trigger writes (and declarative `machine_kind` / `default_model` writes) before sending. Use `BRAINBASE_CONTROL_PLANE_URL` to point at another MAS host.
 
@@ -244,7 +244,7 @@ Errors on this surface:
 | `BRAINBASE_ORCHESTRATION_MCP_URL` | Override the orchestration MCP host, which exposes one `create_task_for_<recipient>` tool per outgoing edge (default `https://brainbase-orchestration-mcp.onrender.com`). A base origin: the CLI appends `/t/${BRAINBASE_THREAD_ID}/mcp` itself. |
 | `BRAINBASE_TOKEN` | Credential with top priority for control-plane calls. |
 
-The orchestration built-in MCP is always installed alongside an agent's own MCPs. Overrides are read when the CLI writes harness MCP config (`agent pull`, `agent unpack`, `sync`, first install) and land in the generated `.mcp.json` / `mcp.json`; re-run `brainbase agent pull` after changing one. An override receives the agent's token (`Authorization: Bearer ${BRAINBASE_TOKEN}`), so point it only at hosts you trust.
+The orchestration built-in MCP is always installed alongside an agent's own MCPs. Overrides are read when the CLI writes harness MCP config (`agent pull`, `agent unpack`, `sync`, first install) and land in the generated `.mcp.json` / `mcp.json`; re-run `brainbase agent pull` after changing one. An override receives the agent's token in an `Authorization: Bearer` header, so point it only at hosts you trust.
 
 ## Inherited resources in agent commands
 
@@ -259,4 +259,4 @@ The orchestration built-in MCP is always installed alongside an agent's own MCPs
 - 2026-06-04 "Developer Updates": the CLI shows orchestration triggers, including app triggers such as Linear issue updates; UI-built orchestrations pull and push cleanly.
 - 2026-07-10 "Fixes and Improvements": org admins can pull orchestration manifests for groups they are not direct members of.
 - 2026-09-01 "Share Secrets Across an Orchestration's Agents": `brainbase agent status` lists inherited secrets and conflicts; the local secrets file never receives inherited values.
-- 2026-10-30 "Developer Updates": `orchestration delete` asks for confirmation (scripts pass `--yes`) and keeps member agents; `orchestration init` writes a starter manifest.
+- 2026-10-30 "Developer Updates": `orchestration delete` asks for confirmation (scripts supply `--yes`) and keeps member agents; `orchestration init` writes a starter manifest.

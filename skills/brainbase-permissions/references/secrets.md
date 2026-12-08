@@ -46,7 +46,7 @@ Saved values are never shown again in the app or through the public API; to chan
 
 Console: agent sidebar **Secrets** area, **Add secret**, key plus value, save. Inherited keys appear with the orchestration they come from and an **Override** action.
 
-CLI: secrets live in `.brainbase/secrets.env` (gitignored, `.env` format). `agent pull` writes it; `agent push` and `brainbase run` read it; `agent env` prints `export` lines; `run` wraps a child command with the file loaded. `agent push` uploads the secrets that changed since the last pull, keeps secrets the cloud has that this folder never pulled, and never touches the orchestration's; a secret is removed only with `brainbase agent secret unset <NAME>`. `brainbase agent secret set <NAME>` sets one directly (the value is asked for at a hidden prompt, or read with `--value-stdin`, and never printed), and `brainbase agent secret list` prints the agent's own names, then the ones it inherits, with where each comes from. For an orchestration: `brainbase orchestration secret list|set|unset`. `brainbase agent status` lists inherited keys by name, flags conflicts and marks overrides; its drift output shows `Secret keys .brainbase/secrets.keys` and `secret_keys_added_since`.
+CLI: secrets live in `.brainbase/secrets.env` (gitignored, `.env` format). `agent pull` writes it; `agent push` and `brainbase run` read it; `agent env` prints `export` lines; `run` wraps a child command with the file loaded. `agent push` uploads the secrets that changed since the last pull, keeps secrets the cloud has that this folder never pulled, and never touches the orchestration's; a secret is removed only with `brainbase agent secret unset <NAME>`. `brainbase agent secret set <NAME>` sets one directly (the value is asked for at a hidden prompt, or read with `--value-stdin`, and never printed), and `brainbase agent secret list` prints the agent's own names, then the ones it inherits, with where each comes from. For an orchestration: `brainbase orchestration secret list|unset|set`. `brainbase agent status` lists inherited keys by name, flags conflicts and marks overrides; its drift output shows `Secret keys .brainbase/secrets.keys` and `secret_keys_added_since`.
 
 Control plane:
 
@@ -73,7 +73,7 @@ Templates declare secret placeholders only; the caller supplies values at `POST 
 
 ## 6. Keeping credentials out of argv, prompts and git
 
-- `brainbase.agent.yaml` is committed source: "Never put API keys, tokens, or other secret values in it, including under MCP `env` or `headers`." Reference secrets with placeholders such as `${GITHUB_TOKEN}`.
+- `brainbase.agent.yaml` is committed source: "Never put API keys, tokens, or other secret values in it, including under MCP `env` or `headers`." Reference secrets by name with `${NAME}` placeholders.
 - The whole `.brainbase/` directory is gitignored (`*` + `!.gitignore`); only the manifest is committed.
 - Do not put values in instructions, playbooks, memory, example files, trigger descriptions or `configured_props`. "Store credentials in Secrets, not uploaded files." Exclude credential stores from Shared snapshots.
 - Slack and Linear setup read credentials from environment variables or piped stdin "so a script never has to put a credential in `argv`, where any process on the machine can read it through `ps` and where a shell records it in history". A flag still wins; stdin is checked when neither is set.
@@ -93,7 +93,7 @@ Templates declare secret placeholders only; the caller supplies values at `POST 
 
 - Locally, `BRAINBASE_TOKEN` is a `bbpat_…` PAT that "overrides `~/.brainbase/token.json` and the browser session"; it is first in precedence for every authenticated command, and the session-only commands refuse while it is set.
 - In a sandbox, `BRAINBASE_TOKEN` is the resource-scoped PAT Brainbase plants (agent- or thread-bound), alongside `BB_TASK_KEY` (`bb_live_…`), `BRAINBASE_TASK_ID`, `BRAINBASE_AGENT_ID`, `BRAINBASE_API_URL`, `BRAINBASE_SHARED_DIR`, `MEDIA_API_KEY`, `PROXY_BASE_URL`, `IS_SANDBOX`. Secrets cannot shadow them.
-- Every built-in MCP entry the CLI writes authenticates as `Authorization: Bearer ${BRAINBASE_TOKEN}`; a `BRAINBASE_*_MCP_URL` override hands the agent's token to whatever host you set, so point those only at hosts you trust.
+- Every built-in MCP entry the CLI writes sends the agent's token in an `Authorization: Bearer` header; a `BRAINBASE_*_MCP_URL` override hands the agent's token to whatever host you set, so point those only at hosts you trust.
 - GitHub write access: "an agent's sandbox receives short-lived, scoped credentials that can push branches and commits to the connected repository" when turned on (changelog 2026-08-28). Image generation uses "short-lived, task-scoped access while keeping provider credentials out of the sandbox" (changelog 2026-08-21).
 
 ## 8. Harness vendor keys (BYOK) and Bedrock credentials (BYOB)

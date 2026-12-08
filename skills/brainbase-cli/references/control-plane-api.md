@@ -26,7 +26,7 @@ Every path is relative to `https://api.brainbaselabs.com/v2/cli`; `BRAINBASE_CON
 
 ```bash
 curl "https://api.brainbaselabs.com/v2/cli/orgs" \
-  -H "Authorization: Bearer $BRAINBASE_TOKEN"
+  -H "Authorization: Bearer YOUR_BRAINBASE_TOKEN"
 ```
 
 Send a bearer token: a PAT (`bbpat_…`) or the access token from a browser login session; both are accepted on every endpoint. Every write on the documented surface (23 endpoints) requires the `publish` scope; three surface reads require `read`; the other 17 reads require none. A session token carries no scope list and is never scope-checked. Control-plane commands fall back to the PAT saved by `token create` when the session cannot be used and its account matches; `BRAINBASE_TOKEN` takes priority over both.
@@ -60,7 +60,7 @@ Send a bearer token: a PAT (`bbpat_…`) or the access token from a browser logi
 | `DELETE /keys/{key_id}` | `link`, `unlink` | publish |
 
 - `PUT /agents/{agent_id}` updates `name`, `tagline`, `entrypoint`, `default_model`, `memory_enabled`, `browser_enabled`; omitted fields are left alone. `slack_connected`, `meeting_connected`, `github_connected` are not writable here. `machine_kind` is accepted only as the value the agent already has; anything else is `409 machine_kind is immutable after agent creation`. The public API updates agents with `PATCH /v2/agents/{agent_id}` and a different body: pick one surface and stay on it.
-- `GET .../manifest` returns the whole content as components (instructions, skills, MCP servers, playbooks, evals) each with files and a content hash, plus `revision`, and possibly `warnings`. `PUT .../manifest` is a whole-manifest replacement reconciled per component type; pass `base_revision` so the server can refuse with a conflict when the cloud moved. Archive-on-absence for playbooks and evals is opt-in per request with `reconcile_playbooks` and `reconcile_evals`; `reconcile_evals` requires `base_revision` in the same request or the server answers `400`.
+- `GET .../manifest` returns the whole content as components (instructions, skills, MCP servers, playbooks, evals) each with files and a content hash, plus `revision`, and possibly `warnings`. `PUT .../manifest` is a whole-manifest replacement reconciled per component type; supply `base_revision` so the server can refuse with a conflict when the cloud moved. Archive-on-absence for playbooks and evals is opt-in per request with `reconcile_playbooks` and `reconcile_evals`; `reconcile_evals` requires `base_revision` in the same request or the server answers `400`.
 - `GET .../revision` returns `{"revision": <n>}`, a hash over instructions, skills, MCP servers, active playbooks, active evals and secret key names (not values, not integrations).
 - Secrets carry `{"secrets": {"KEY": "value"}}`; the `GET` returns plaintext; the `PUT` is a whole-map replace (omitted keys are removed, so read before you write), keys must be valid environment-variable names (`400` otherwise). The 0.70.5 CLI reads first: `agent push` keeps secrets the cloud has and the folder never pulled, and a secret is removed only with `agent secret unset`. Rotating secrets needs `publish`; reading does not.
 - Agent keys (`bb_live_…`) are a third credential class: `POST` returns the plaintext key once with `id` and `prefix`; `GET` lists by prefix; `DELETE` is idempotent (`404` for a key already gone).
@@ -106,7 +106,7 @@ Send a bearer token: a PAT (`bbpat_…`) or the access token from a browser logi
 | `GET /orchestrations/{orch_id}/manifest` | `orchestration pull` | none |
 | `PUT /orchestrations/{orch_id}` | `orchestration push` | publish |
 
-A run's `status: "passed"` with `passed: false` is a failing verdict from a judge that ran; `status: "failed"` means the judge errored (`error` says why). The bare orchestration `GET` has members and edges but no member manifests; `/manifest` inlines each under `members[].manifest`. `PUT` is partial except `members` and `edges` (whole-replace; `[]` clears); pass `base_revision`; every member must already have access to the parent team (`400` otherwise).
+A run's `status: "passed"` with `passed: false` is a failing verdict from a judge that ran; `status: "failed"` means the judge errored (`error` says why). The bare orchestration `GET` has members and edges but no member manifests; `/manifest` inlines each under `members[].manifest`. `PUT` is partial except `members` and `edges` (whole-replace; `[]` clears); supply `base_revision`; every member must already have access to the parent team (`400` otherwise).
 
 ## Errors
 

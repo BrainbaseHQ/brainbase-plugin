@@ -37,7 +37,7 @@ Tool names below come from the server's own tool list on the snapshot date. The 
 
 Markers in the Needs column:
 
-- **rev**: pass `expected_revision` from a read made immediately before the call. Which revision (the agent's, the eval's, the orchestration's) is in `safety-contract.md`.
+- **rev**: supply `expected_revision` from a read made immediately before the call. Which revision (the agent's, the eval's, the orchestration's) is in `safety-contract.md`.
 - **key**: pass a caller-generated `idempotency_key`.
 - **confirm**: needs the user's explicit confirmation, and usually a field that repeats an exact name or id.
 - **bill**: the call can start work that spends credits.
@@ -243,7 +243,7 @@ An agent can be a member of one orchestration at a time. Pick members whose `orc
 | `tasks_list` | Lists the user's tasks, optionally for one agent, one interface, or given labels. | |
 | `tasks_get` | Reads identity, status, labels, and `machine_id`. While status is `need_more_info`, `waiting_on` says whether the task waits for a follow-up or an approval. | |
 | `tasks_update` | Renames a task, merges labels (`metadata_set`, `metadata_unset`), or picks the model for its next turn (`model`, or `clear_model` to follow the agent's default). | |
-| `tasks_followup` | Sends one user message. `run: true` starts a turn or queues the message for a busy task; `input_status` says where it stands. Pass `input_id` so a retry cannot add it twice. | bill |
+| `tasks_followup` | Sends one user message. `run: true` starts a turn or queues the message for a busy task; `input_status` says where it stands. Supply `input_id` so a retry cannot add it twice. | bill |
 | `tasks_interrupt` | Stops active work on a task. | |
 | `tasks_events` | Reads task activity as event types with sanitized details. Page with `cursor`. | |
 | `tasks_delete` | Deletes one task and removes its sandbox. Send `confirm_name` equal to the task's exact title, or its id when it has no title. A running task is refused: stop it first. | confirm |
@@ -306,7 +306,7 @@ To build in a conversation, call `tasks_create` with `interface_id`, poll the ta
 
 | Tool | Does | Needs |
 | --- | --- | --- |
-| `designs_list`, `designs_get` | List an agent's designs (brand specs it follows when building anything visual) and read one. A large extracted design lists `available_sections`; pass `sections`. | |
+| `designs_list`, `designs_get` | List an agent's designs (brand specs it follows when building anything visual) and read one. A large extracted design lists `available_sections`; supply `sections`. | |
 | `designs_create` | Adds a design from `markdown` with a `name`, or extracts one from a `website`. Extraction may be charged and takes minutes; poll `designs_get`. | key, bill for extraction |
 | `designs_delete` | Deletes one design. Send `confirm_name` equal to its exact name. | confirm |
 

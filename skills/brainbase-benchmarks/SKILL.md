@@ -195,7 +195,7 @@ disposable machine. Full script and warnings in `references/harness-bakeoff.md`.
 - `GET /v2/agents/{agent_id}/benchmarks/analytics/summaries?benchmark_id={benchmark_id}`
   returns library summaries; `GET /v2/agents/{agent_id}/benchmarks/{benchmark_id}/analytics`
   returns one benchmark's trends.
-- Authenticate with `Authorization: Bearer $BRAINBASE_API_KEY` against
+- Authenticate with `Authorization: Bearer YOUR_BRAINBASE_API_KEY` against
   `https://api.brainbaselabs.com`. The docs do not publish response schemas for these routes;
   print what comes back rather than assuming field names.
 
@@ -215,7 +215,7 @@ disposable machine. Full script and warnings in `references/harness-bakeoff.md`.
 | Reserved metadata keys | Task labels starting `brainbase_benchmark_` belong to Brainbase; `task update --metadata` and the API refuse to set or unset them. |
 | `benchmark_attempt_id` | Appears on task and thread records produced by a benchmark run; the docs show the field but do not describe it further. |
 | Comparison coverage | Changing cases or checks between runs turns **Compared** into **Partial** or **Not comparable**. |
-| CLI | `brainbase benchmark` covers authoring (`init`, `validate`, `create`, `pull`, `push`, `publish`, `import`, `export`, `archive`, `restore`), runs (`run`, `run plan\|start\|watch\|list\|get\|cancel\|resume\|retry`) and reading (`result get\|export`, `diagnosis list`, `attempt get\|stop`, `artifact list`, `baseline get\|set\|clear`, `history get`, `revision list`). `benchmark run --watch` and `benchmark run watch` exit 130 on Ctrl-C and the run keeps going; `run watch` exits 1 when the run fails, is cancelled or pauses. `push`, `publish`, `archive` and `restore` need `--expected-version <n>` from `brainbase benchmark get`. Flags are in `references/api-endpoints.md`; run `brainbase benchmark <command> --help` for the rest and do not guess. |
+| CLI | `brainbase benchmark` covers authoring (`init`, `validate`, `create`, `pull`, `push`, `publish`, `import`, `export`, `archive`, `restore`), runs (`run`, `run plan\|start\|watch\|list\|get\|cancel\|resume\|retry`) and reading (`result get\|export`, `diagnosis list`, `attempt get\|stop`, `artifact list`, `baseline get\|clear\|set`, `history get`, `revision list`). `benchmark run --watch` and `benchmark run watch` exit 130 on Ctrl-C and the run keeps going; `run watch` exits 1 when the run fails, is cancelled or pauses. `push`, `publish`, `archive` and `restore` need `--expected-version <n>` from `brainbase benchmark get`. Flags are in `references/api-endpoints.md`; run `brainbase benchmark <command> --help` for the rest and do not guess. |
 
 ## Related skills and live docs
 

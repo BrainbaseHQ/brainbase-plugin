@@ -4,7 +4,7 @@ Source: https://docs.brainbaselabs.com/api/machines/machine-capabilities · http
 Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
 Snapshot: 2026-12-01
 
-A machine is the sandbox a task runs in. It bills while it exists. Every call below authenticates with `Authorization: Bearer $BRAINBASE_TOKEN` against `https://api.brainbaselabs.com`.
+A machine is the sandbox a task runs in. It bills while it exists. Every call below authenticates with `Authorization: Bearer YOUR_BRAINBASE_TOKEN` against `https://api.brainbaselabs.com`.
 
 ## The machine object
 
@@ -68,7 +68,7 @@ Describes every registered provider and the caller's accelerator access.
 
 ```bash
 curl --request POST --url https://api.brainbaselabs.com/v2/machines \
-  --header "Authorization: Bearer $BRAINBASE_TOKEN" \
+  --header "Authorization: Bearer YOUR_BRAINBASE_TOKEN" \
   --header 'Content-Type: application/json' \
   --data '{"kind": "daytona", "agent_id": "<agent-id>", "metadata": {"purpose": "scratch"}}'
 ```
@@ -101,7 +101,7 @@ Terminal teardown: destroys the provider sandbox and marks the row DEAD. The row
 
 ```bash
 curl --request DELETE --url "https://api.brainbaselabs.com/v2/machines/$MACHINE_ID" \
-  --header "Authorization: Bearer $BRAINBASE_TOKEN"
+  --header "Authorization: Bearer YOUR_BRAINBASE_TOKEN"
 ```
 
 Alternatives: `DELETE /v2/tasks/{task_id}` and `brainbase task delete <task-id>` permanently delete a task and tear down its sandbox (a running task must be stopped first with `brainbase task stop <task-id>`). A sandbox also stops on its own when idle; delete the machine only to free it immediately.

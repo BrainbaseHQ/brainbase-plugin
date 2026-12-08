@@ -11,12 +11,12 @@ Snapshot: 2026-12-01
 - Folder commands: `init`, `create`, `pull`, `push`, `status`
 - Cloud record: `list`, `get`, `update`, `use`, `delete`
 - `agent add|create|list|remove`
-- `edge list|set|remove`
-- `self-loop set|remove`
-- `schedule list|set|test|remove`
-- `trigger add|set|list|remove|test|fire`, `trigger catalog list|get`, `trigger run list`
+- `edge list|remove|set`
+- `self-loop remove|set`
+- `schedule list|test|remove|set`
+- `trigger add|list|remove|test|fire|set`, `trigger catalog list|get`, `trigger run list`
 - `decision get|set`
-- `secret list|set|unset`
+- `secret list|unset|set`
 - `mcp add|list|remove`
 - `memory status|enable|disable`
 - Old names
@@ -25,7 +25,7 @@ What an orchestration is, how edges become handoff tools, and what triggers do: 
 
 ## Two ways to work, and which orchestration a command acts on
 
-1. From a folder. `brainbase-orchestration.yaml` plus one checkout per member under `agents/<slug>/`. `init`, `create` (claiming), `pull`, `push`, `status`, `agent create`, and `self-loop set|remove` work on the folder.
+1. From a folder. `brainbase-orchestration.yaml` plus one checkout per member under `agents/<slug>/`. `init`, `create` (claiming), `pull`, `push`, `status`, `agent create`, and `self-loop remove|set` work on the folder.
 2. Directly on the cloud record. `get`, `update`, `agent add|list|remove`, `edge`, `schedule`, `trigger`, `decision`, `secret`, `mcp`, and `memory` take `--orchestration`, `-o <id|name>` and change the cloud at once. A change made this way is not in any folder; run `brainbase orchestration pull` before the next `push` from a folder.
 
 When `--orchestration` is not given, the target is `BB_ORCHESTRATION`, then the linked folder, then the default set with `brainbase orchestration use`, then a picker at a terminal. `orchestration delete` is the exception: it must be named.
@@ -52,7 +52,7 @@ brainbase orchestration push --graph-only --yes
 | --- | --- | --- |
 | `orchestration init` | `--name <value>` (default: this folder's name); `--full` a commented template covering every block; `--minimal` the starter manifest (the default); `--force` overwrite an existing manifest. | Writes a starter `brainbase-orchestration.yaml` here and stops: offline, no login. `orchestration create` then claims it. `--json`: `{"path", "created", …}`. The starter has no members. |
 | `orchestration create [name]` | `--org <id\|slug>` (asked when you are in several); `--team <id>` (its id alone is enough); `--description`, `-d <value>`; `--agent <id\|name>` add this agent as a member (repeatable); `--from-agent <id>` create it around this one existing agent; `--use` make it the default orchestration afterwards; `--from <dir>` claim that folder's manifest. | Three modes, below. |
-| `orchestration pull [id]` | `id`: the orchestration (default: this folder's). `--harness <id>` harness for member folders written now (default `claude-code`); `--force` discard local concurrency edits in the root and member manifests. | Writes `brainbase-orchestration.yaml` and a folder per member under `agents/`, each pulled as `brainbase agent pull` would. In a linked folder it pulls that orchestration; otherwise pass `<id>`. |
+| `orchestration pull [id]` | `id`: the orchestration (default: this folder's). `--harness <id>` harness for member folders written now (default `claude-code`); `--force` discard local concurrency edits in the root and member manifests. | Writes `brainbase-orchestration.yaml` and a folder per member under `agents/`, each pulled as `brainbase agent pull` would. In a linked folder it pulls that orchestration; otherwise supply `<id>`. |
 | `orchestration push` | `--graph-only` only update members and edges, skipping the per-member push; `--force` settle every conflict in the file's favour. | Pushes every member folder as `brainbase agent push` would, then the graph: members, edges, schedule and webhook triggers, decisions, and metadata. |
 | `orchestration status` | none | Shows what would push and what would pull: members, edges, schedule and webhook triggers, decisions, metadata, and each member's revision. `--json`: one report, each section with its push and pull sides. |
 
@@ -105,7 +105,7 @@ brainbase orchestration agent remove "Refund desk" --dry-run
 | `orchestration agent create [name]` | `--from <member>` a member that hands work to the new agent (repeatable); `--to <member>` a member the new agent hands work to (repeatable); `--description`, `-d <value>` what the hand-off is for; `--schema <json>` JSON Schema of what is passed along; `--self-loop` also give it a self-loop; `--harness <id>` (default `claude-code`); `--org <id\|slug>` (default: the orchestration's); `--no-push`. | Runs in an orchestration folder. Creates the agent in the cloud, writes its folder under `agents/`, adds it to `brainbase-orchestration.yaml` with the edges, and pushes the graph. `--no-push` changes the manifest only. |
 | `orchestration agent remove <agent>` | `--dry-run`; `--orchestration`, `-o`. | Destructive. Takes the agent's hand-offs and schedule routes out too; the agent itself is kept. Asks first, except with `--dry-run`. |
 
-## `edge list|set|remove`
+## `edge list|remove|set`
 
 Hand-offs between member agents.
 
@@ -121,7 +121,7 @@ brainbase orchestration edge remove Triage "Refund desk"
 | `orchestration edge set <from> <to>` | `--description`, `-d <value>` when to hand off; `--schema <json\|file\|->` JSON Schema of the hand-off payload; `--orchestration`, `-o`. | Adds a hand-off or replaces the one between the same two agents. Leaving out `-d` saves an empty description. An agent to itself is a self-loop: use `orchestration self-loop set`. |
 | `orchestration edge remove <from> <to>` | `--orchestration`, `-o`. | Destructive. Both agents stay in the orchestration. |
 
-## `self-loop set|remove`
+## `self-loop remove|set`
 
 A self-loop is the edge from an agent to itself; a task on it can start copies of itself to work in parallel. Self-delegation is available only in organizations it is enabled for; the server refuses with `self_edge_disabled` otherwise. Both commands run in an orchestration folder and push the graph.
 
@@ -137,7 +137,7 @@ brainbase orchestration self-loop remove researcher --yes
 
 Runtime mode and the limit on children running at once are agent settings: `brainbase agent runtime get|set` (`references/commands-agent.md`). The tree a self-loop produces is read with `brainbase task tree` and `brainbase board …`.
 
-## `schedule list|set|test|remove`
+## `schedule list|test|remove|set`
 
 Schedule triggers. Cron is standard 5-field cron, in UTC.
 
@@ -152,7 +152,7 @@ brainbase orchestration schedule remove 3f2a91c0
 | Command | Arguments and flags | Notes |
 | --- | --- | --- |
 | `orchestration schedule list` | `--orchestration`, `-o`. | Each schedule's id, cron, whether it is on, the agents it starts, its last run, and its state (or why it is paused). |
-| `orchestration schedule set <cron>` | `--id <value>` schedule to change (from `schedule list`); `--start <agent>` agent to start when it fires (repeatable); `--message`, `-m <value>` what the started agent is told; `--off`; `--on`; `--orchestration`, `-o`. | Without `--id` this adds a new schedule. A changed schedule keeps its agents and on/off state unless you pass `--start`, `--on`, or `--off`. |
+| `orchestration schedule set <cron>` | `--id <value>` schedule to change (from `schedule list`); `--start <agent>` agent to start when it fires (repeatable); `--message`, `-m <value>` what the started agent is told; `--off`; `--on`; `--orchestration`, `-o`. | Without `--id` this adds a new schedule. A changed schedule keeps its agents and on/off state unless you supply `--start`, `--on`, or `--off`. |
 | `orchestration schedule test <schedule>` | `--orchestration`, `-o`. | Fires the schedule once now: starts real, billable runs on the agents it routes to. Asks first (`--yes` skips), then prints how many agents it started. |
 | `orchestration schedule remove <schedule>` | `--orchestration`, `-o`. | Destructive. Asks first. |
 
@@ -176,7 +176,7 @@ brainbase orchestration trigger remove 3f2a91c0
 | --- | --- | --- |
 | `trigger catalog list [query]` | `--app <slug>` only this app. | Searches the catalog of app triggers by words, by app, or both; shows up to 30 matches. |
 | `trigger catalog get <key>` | none | Shows the app, the description, and each prop with its type, marking the required ones. |
-| `trigger add <key>` | `--start <agent>` agent each event starts (repeatable); `--message`, `-m <value>`; `--prop <name=value>` (repeatable); `--account <id>` which connected account, when there are several; `--off` add it switched off; `--test-mode` events are recorded and start nothing; `--open` open the connect link in a browser (default at a terminal; `--no-open` to not); `--orchestration`, `-o`. | Deploys an app trigger on the orchestration's account for that app. With no account yet, it prints a link that connects one, opens it, waits, then adds the trigger. It is live unless you pass `--off` or `--test-mode`. |
+| `trigger add <key>` | `--start <agent>` agent each event starts (repeatable); `--message`, `-m <value>`; `--prop <name=value>` (repeatable); `--account <id>` which connected account, when there are several; `--off` add it switched off; `--test-mode` events are recorded and start nothing; `--open` open the connect link in a browser (default at a terminal; `--no-open` to not); `--orchestration`, `-o`. | Deploys an app trigger on the orchestration's account for that app. With no account yet, it prints a link that connects one, opens it, waits, then adds the trigger. It is live unless you supply `--off` or `--test-mode`. |
 | `trigger list` | `--orchestration`, `-o`. | App triggers (the app event, its state, the agents it starts, how many times it fired) and webhook triggers (whether its URL is public, whether it is on, the agents it starts). Each `--json` row has `kind`: `app` or `webhook`. |
 | `trigger set <trigger>` | `--on`; `--off`; `--test-mode`; `--orchestration`, `-o`. | Switches an app trigger. Pass exactly one of the three; it does not ask first. Name the trigger by id, 4 or more leading characters of it, or its trigger key. |
 | `trigger run list <trigger>` | `--orchestration`, `-o`. | What an app trigger fired, newest first: the last 20 events, when each arrived, the mode it ran in, how many agents it started, and any error starting them. |
@@ -199,7 +199,7 @@ brainbase orchestration decision get > d.json && $EDITOR d.json && brainbase orc
 
 The sources do not document the JSON shape beyond "what `decision get` prints"; read it with `get` rather than writing one from scratch.
 
-## `secret list|set|unset`
+## `secret list|unset|set`
 
 Secrets shared by members: member agents inherit every secret listed. Values are never shown.
 

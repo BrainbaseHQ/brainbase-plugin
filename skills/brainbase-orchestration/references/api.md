@@ -7,7 +7,7 @@ Contents: Base and auth · Orchestration object · Create · Get · List · Upda
 
 ## Base and auth
 
-Base URL `https://api.brainbaselabs.com`, header `Authorization: Bearer <token>` (a `bbpat_…` PAT, an API key, or a session token; the scheduled-agents page uses `$BRAINBASE_MAS_URL` and `$BRAINBASE_TOKEN` in its examples). Writes need `publish` on a PAT; orchestration writes check it unconditionally. A member with manage access can read. Resource-scoped credentials (agent, thread, task) are refused on orchestration configuration, and the inherited reads on an agent answer `404` to them. All of these endpoints answer `404` for an orchestration or agent that does not exist or that the caller cannot reach (cannot-confirm-existence rule).
+Base URL `https://api.brainbaselabs.com`, header `Authorization: Bearer <token>` (a `bbpat_…` PAT, an API key, or a session token; the scheduled-agents page writes its examples with shell variables for the base URL and the token). Writes need `publish` on a PAT; orchestration writes check it unconditionally. A member with manage access can read. Resource-scoped credentials (agent, thread, task) are refused on orchestration configuration, and the inherited reads on an agent answer `404` to them. All of these endpoints answer `404` for an orchestration or agent that does not exist or that the caller cannot reach (cannot-confirm-existence rule).
 
 The CLI's own control plane (`/v2/cli/orchestrations…`, `PUT` with `base_revision`, `/manifest`) is a different surface; see `references/cli.md`.
 
@@ -54,7 +54,7 @@ The CLI's own control plane (`/v2/cli/orchestrations…`, `PUT` with `base_revis
 
 ```bash
 curl --request POST --url https://api.brainbaselabs.com/v2/orchestrations \
-  --header "Authorization: Bearer $BRAINBASE_TOKEN" --header 'Content-Type: application/json' \
+  --header "Authorization: Bearer YOUR_BRAINBASE_TOKEN" --header 'Content-Type: application/json' \
   --data '{
     "group_id": "<group-uuid>", "name": "Daily repository digest",
     "members": ["<agent-uuid>"],

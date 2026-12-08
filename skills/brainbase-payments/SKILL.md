@@ -78,7 +78,7 @@ Where it lives: Billing, Usage and the agent Payments page are console pages. Th
 ### 3. Cap spend: project limits and orchestration credit limits
 
 1. Project limit (console): on the **Usage** page, under **Project limits** (the former "Team budgets"), drag the slider to set a cap up to the org limit; the value is comma-formatted as you drag, and a marker on the usage chart shows current-period spend against the limit with a tooltip (changelog, 2026-08-25). The sources do not say which roles can move it; see `brainbase-permissions`.
-2. Orchestration limit (CLI, manifest or API): run `brainbase orchestration update --credit-limit <n>` (`brainbase orchestration get` shows the current limit), set `orchestration.credit_limit` (number, optional) in `brainbase-orchestration.yaml` and push, or pass `credit_limit` to `POST /v2/orchestrations` or `PATCH /v2/orchestrations/{orchestration_id}`. The docs call it "Optional orchestration credit limit" and say nothing more about enforcement; details of the manifest are in `brainbase-orchestration`.
+2. Orchestration limit (CLI, manifest or API): run `brainbase orchestration update --credit-limit <n>` (`brainbase orchestration get` shows the current limit), set `orchestration.credit_limit` (number, optional) in `brainbase-orchestration.yaml` and push, or supply `credit_limit` to `POST /v2/orchestrations` or `PATCH /v2/orchestrations/{orchestration_id}`. The docs call it "Optional orchestration credit limit" and say nothing more about enforcement; details of the manifest are in `brainbase-orchestration`.
 3. Usage alerts: accounts approaching their credit limit get a usage-alert email once per threshold crossing (changelog, 2026-09-25).
 
 ### 4. Estimate what a run will cost before starting it

@@ -249,8 +249,8 @@ An agent's shared folder (not one task's workspace) is `brainbase agent filesyst
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Export a PAT held in the CI secret store; never write its value into the script.
-export BRAINBASE_TOKEN="$BRAINBASE_PAT"
+# BRAINBASE_TOKEN is set by the CI system from a PAT in its secret store;
+# never write the value into the script.
 
 status=0
 result=$(brainbase task create \

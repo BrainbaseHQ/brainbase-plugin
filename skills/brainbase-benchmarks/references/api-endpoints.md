@@ -18,7 +18,7 @@ Contents: Base URL and authentication · Documented routes · Import behaviour �
 
 ```
 https://api.brainbaselabs.com
-Authorization: Bearer $BRAINBASE_API_KEY
+Authorization: Bearer YOUR_BRAINBASE_API_KEY
 ```
 
 Create the key at app.brainbaselabs.com. A personal access token (`bbpat_…`) also works on these
@@ -89,29 +89,29 @@ From the CLI's own command list (0.70.5). Each command takes `--agent`/`-a <id|n
 ```bash
 # Export the current draft as YAML
 curl "https://api.brainbaselabs.com/v2/agents/$AGENT_ID/benchmarks/$BENCHMARK_ID/export?format=yaml" \
-  -H "Authorization: Bearer $BRAINBASE_API_KEY"
+  -H "Authorization: Bearer YOUR_BRAINBASE_API_KEY"
 
 # Export one immutable version
 curl "https://api.brainbaselabs.com/v2/agents/$AGENT_ID/benchmarks/$BENCHMARK_ID/export?format=json&revision_id=$REVISION_ID" \
-  -H "Authorization: Bearer $BRAINBASE_API_KEY"
+  -H "Authorization: Bearer YOUR_BRAINBASE_API_KEY"
 
 # Validate a manifest without saving it
 curl -X POST "https://api.brainbaselabs.com/v2/agents/$AGENT_ID/benchmarks/validate" \
-  -H "Authorization: Bearer $BRAINBASE_API_KEY" -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_BRAINBASE_API_KEY" -H "Content-Type: application/json" \
   --data @benchmark.json
 
 # Label a run and record what changed on the agent
 curl -X PATCH "https://api.brainbaselabs.com/v2/agents/$AGENT_ID/benchmarks/runs/$RUN_ID" \
-  -H "Authorization: Bearer $BRAINBASE_API_KEY" -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_BRAINBASE_API_KEY" -H "Content-Type: application/json" \
   -d '{"label": "after tool rewrite", "change_note": "Replaced the search tool with the new MCP server"}'
 
 # Resume a run paused for billing
 curl -X POST "https://api.brainbaselabs.com/v2/agents/$AGENT_ID/benchmarks/runs/$RUN_ID/resume" \
-  -H "Authorization: Bearer $BRAINBASE_API_KEY"
+  -H "Authorization: Bearer YOUR_BRAINBASE_API_KEY"
 
 # Pin a baseline
-curl -X PUT "https://api.brainbaselabs.com/v2/agents/$AGENT_ID/benchmarks/$BENCHMARK_ID/baselines/$TARGET_KEY" \
-  -H "Authorization: Bearer $BRAINBASE_API_KEY" -H "Content-Type: application/json" \
+curl -X PUT "https://api.brainbaselabs.com/v2/agents/$AGENT_ID/benchmarks/$BENCHMARK_ID/baselines/$BASELINE_TARGET" \
+  -H "Authorization: Bearer YOUR_BRAINBASE_API_KEY" -H "Content-Type: application/json" \
   -d '{"baseline_target_id": "'"$BASELINE_TARGET_ID"'"}'
 ```
 

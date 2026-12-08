@@ -89,7 +89,7 @@ Reserved blocks `commands`, `hooks` and `files` parse but are not synced; a non-
 
 `GET /v2/cli/agents/{agent_id}/manifest` returns the agent's whole content as a list of components (instructions, skills, MCP servers, playbooks, evals), each with its files and a content hash, plus the current `revision`; it may also return `warnings` for content the server could not represent.
 
-`PUT /v2/cli/agents/{agent_id}/manifest` is a **whole-manifest replacement**, reconciled per component type: components present are created or updated, and components absent are unlinked or archived. Pass `base_revision` so the server refuses with a conflict when the cloud has moved. Archive-on-absence is opt-in per request only for playbooks (`reconcile_playbooks`) and evals (`reconcile_evals`); the docs name no such flag for skills, so read a skill entry's absence as unlinking it. Requires `publish`. On top of this endpoint, `brainbase agent push` in CLI 0.70.5 uploads only what changed since the folder's last pull and keeps what the cloud has that the folder never pulled, so a skill leaves the agent only when you delete its entry from `brainbase.agent.yaml`.
+`PUT /v2/cli/agents/{agent_id}/manifest` is a **whole-manifest replacement**, reconciled per component type: components present are created or updated, and components absent are unlinked or archived. Supply `base_revision` so the server refuses with a conflict when the cloud has moved. Archive-on-absence is opt-in per request only for playbooks (`reconcile_playbooks`) and evals (`reconcile_evals`); the docs name no such flag for skills, so read a skill entry's absence as unlinking it. Requires `publish`. On top of this endpoint, `brainbase agent push` in CLI 0.70.5 uploads only what changed since the folder's last pull and keeps what the cloud has that the folder never pulled, so a skill leaves the agent only when you delete its entry from `brainbase.agent.yaml`.
 
 `GET /v2/cli/agents/{agent_id}/revision` returns `{"revision": <n>}`, a hash over instructions, skills, MCP servers, active playbooks, active evals and secret key names. Adding or removing a skill moves it. It does not cover integrations.
 
@@ -123,7 +123,7 @@ Create example:
 
 ```bash
 curl --request POST --url https://api.brainbaselabs.com/v2/agents \
-  --header "Authorization: Bearer $BRAINBASE_API_KEY" \
+  --header "Authorization: Bearer YOUR_BRAINBASE_API_KEY" \
   --header 'Content-Type: application/json' \
   --data '{
     "title": "Research assistant",

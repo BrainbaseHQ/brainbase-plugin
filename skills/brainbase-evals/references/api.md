@@ -44,7 +44,7 @@ Public API requests send a Brainbase API key as a bearer token:
 
 ```bash
 curl "https://api.brainbaselabs.com/v2/agents/$AGENT_ID/evals" \
-  -H "Authorization: Bearer $BRAINBASE_API_KEY"
+  -H "Authorization: Bearer YOUR_BRAINBASE_API_KEY"
 ```
 
 The docs' curl examples write `Authorization: Bearer YOUR_API_KEY`. Never paste a key into chat, a file or an MCP client configuration; keep it in an environment variable. The control-plane prefix accepts a PAT (`bbpat_…`) or a login-session access token; `BRAINBASE_TOKEN` takes priority over a saved PAT and a session.
@@ -92,7 +92,7 @@ Request body:
 ```bash
 curl --request POST \
   --url "https://api.brainbaselabs.com/v2/agents/$AGENT_ID/evals" \
-  --header "Authorization: Bearer $BRAINBASE_API_KEY" \
+  --header "Authorization: Bearer YOUR_BRAINBASE_API_KEY" \
   --header 'Content-Type: application/json' \
   --data '{
     "slug": "asks-for-missing-info",
@@ -122,7 +122,7 @@ Path: `agent_id`, `eval_id`. Every body field is optional: `slug`, `criteria`, `
 ```bash
 curl --request PATCH \
   --url "https://api.brainbaselabs.com/v2/agents/$AGENT_ID/evals/$EVAL_ID" \
-  --header "Authorization: Bearer $BRAINBASE_API_KEY" \
+  --header "Authorization: Bearer YOUR_BRAINBASE_API_KEY" \
   --header 'Content-Type: application/json' \
   --data '{ "enabled": false }'
 ```
@@ -142,7 +142,7 @@ Path: `agent_id`. Query: `task_id` (uuid, optional), `limit` (integer, optional)
 ```bash
 curl --request GET \
   --url "https://api.brainbaselabs.com/v2/agents/$AGENT_ID/eval-runs?task_id=$TASK_ID&limit=20" \
-  --header "Authorization: Bearer $BRAINBASE_API_KEY"
+  --header "Authorization: Bearer YOUR_BRAINBASE_API_KEY"
 ```
 
 ## 10. The eval run object and what `status` means
@@ -209,7 +209,7 @@ Read-only by design: definitions are managed through the manifest, so these answ
 
 ```bash
 curl "https://api.brainbaselabs.com/v2/cli/agents/$AGENT_ID/eval-runs?limit=20" \
-  -H "Authorization: Bearer $BRAINBASE_TOKEN"
+  -H "Authorization: Bearer YOUR_BRAINBASE_TOKEN"
 ```
 
 ## 13. Manifest replacement, `reconcile_evals` and revisions
@@ -223,7 +223,7 @@ The CLI writes eval definitions through the control plane's manifest routes, not
 | `GET /agents/{agent_id}/revision` | `status` | none |
 
 - `GET .../manifest` returns the agent's whole content as a list of components (instructions, skills, MCP servers, playbooks, evals), each with its files and a content hash, plus the current `revision`, and possibly `warnings`.
-- `PUT .../manifest` is a whole-manifest replacement reconciled per component type: components present are created or updated, components absent are unlinked or archived. Pass `base_revision` so the server refuses with a conflict (`409`) when the cloud moved since you read it.
+- `PUT .../manifest` is a whole-manifest replacement reconciled per component type: components present are created or updated, components absent are unlinked or archived. Supply `base_revision` so the server refuses with a conflict (`409`) when the cloud moved since you read it.
 - Archive-on-absence for playbooks and evals is opt-in per request through `reconcile_playbooks` and `reconcile_evals`. Without the flag, a manifest that omits them is read as "this client does not model them", so an older client cannot silently wipe rows. Send the flag only when your manifest is authoritative for that content.
 - `reconcile_evals` requires `base_revision` in the same request; without it the server refuses with `400` rather than let a client that never pulled the evals archive them.
 - `GET .../revision` returns `{"revision": <n>}`, a hash over the agent's content (not a counter). It covers instructions, skills, MCP servers, active playbooks, active evals, and secret key names. It does not cover integrations.

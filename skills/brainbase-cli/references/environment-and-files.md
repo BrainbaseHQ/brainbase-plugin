@@ -80,7 +80,7 @@ The CLI installs built-in MCP servers beside an agent's own. Orchestration is al
 | `BRAINBASE_LINEAR_MCP_URL` | `https://brainbase-linear-mcp.onrender.com` (installed while Linear is connected) |
 | `BRAINBASE_ORCHESTRATION_MCP_URL` | `https://brainbase-orchestration-mcp.onrender.com` (one `create_task_for_<recipient>` tool per outgoing edge) |
 
-Read when the CLI writes harness MCP config (`agent pull`, `agent unpack`, `sync`, first install) and written into the generated `.mcp.json` / `mcp.json`; changing one has no effect until you re-run `agent pull`. Trailing slashes are stripped; an empty value counts as unset. Every built-in entry authenticates as `Authorization: Bearer ${BRAINBASE_TOKEN}` and the host is not validated, so point these only at hosts you trust.
+Read when the CLI writes harness MCP config (`agent pull`, `agent unpack`, `sync`, first install) and written into the generated `.mcp.json` / `mcp.json`; changing one has no effect until you re-run `agent pull`. Trailing slashes are stripped; an empty value counts as unset. Every built-in entry sends the agent's token in an `Authorization: Bearer` header and the host is not validated, so point these only at hosts you trust.
 
 ## Authentication, integration-credential, CI, and state variables
 
@@ -108,7 +108,7 @@ Read when the CLI writes harness MCP config (`agent pull`, `agent unpack`, `sync
 | `PI_CODING_AGENT_DIR` | Global root for the `pi` harness (default `~/.pi/agent`). |
 | `BRAINBASE_DEBUG` | When set, print request details and stack traces with errors. |
 
-The environment page's wording for non-interactive mode is older ("ordinary prompts auto-resolve to their defaults; destructive commands refuse"); the 0.70.5 wording above is stricter, so pass `--yes` and every flag a picker would have asked for.
+The environment page's wording for non-interactive mode is older ("ordinary prompts auto-resolve to their defaults; destructive commands refuse"); the 0.70.5 wording above is stricter, so supply `--yes` and every flag a picker would have asked for.
 
 ## Terminal and editor variables
 

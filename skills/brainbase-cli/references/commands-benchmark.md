@@ -15,7 +15,7 @@ Snapshot: 2026-12-01
 - Archive: `archive`, `restore`
 - Runs: `run`, `run plan`, `run start`, `run watch`, `run list`, `run get`, `run cancel`, `run resume`, `run retry`
 - Results: `result get`, `result export`, `diagnosis list`, `attempt get`, `attempt stop`, `artifact list`
-- Baselines and trends: `baseline get|set|clear`, `history get`
+- Baselines and trends: `baseline get|clear|set`, `history get`
 - A full loop
 
 ## Overview, shared flags, and ids

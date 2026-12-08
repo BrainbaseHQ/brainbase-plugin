@@ -160,7 +160,7 @@ documented fields (`title`, `instructions`, `runtime_kind`, `mcp_servers`,
 
 ```bash
 curl -X PUT "https://api.brainbaselabs.com/v2/cli/agents/<agent_id>" \
-  -H "Authorization: Bearer $BRAINBASE_TOKEN" \
+  -H "Authorization: Bearer YOUR_BRAINBASE_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"memory_enabled": false}'
 ```
@@ -213,8 +213,8 @@ generated `.mcp.json` / `mcp.json`. Setting or unsetting one has no effect on an
 agent already pulled; re-run `brainbase agent pull`. Trailing slashes are stripped;
 an empty value counts as unset and falls back to the default.
 
-An override receives the agent's token: every built-in MCP entry authenticates as
-`Authorization: Bearer ${BRAINBASE_TOKEN}`, and the CLI does not validate the host
+An override receives the agent's token: every built-in MCP entry sends it in an
+`Authorization: Bearer` header, and the CLI does not validate the host
 you supply. Whatever URL you set is handed the agent's token when the harness
 connects, so point these only at hosts you trust.
 
@@ -227,7 +227,7 @@ The sibling overrides (`BRAINBASE_BROWSER_MCP_URL`, `BRAINBASE_SLACK_MCP_URL`,
 
 | Harness | MCP config written by the CLI |
 | --- | --- |
-| `claude-code` | `.mcp.json` (project) / `~/.claude.json` → `mcpServers` (global) |
+| `claude-code` | `.mcp.json` (project) / Claude Code's user config file, under `mcpServers` (global) |
 | `codex` | `~/.codex/config.toml` `[mcp_servers.<slug>]` |
 | `kafka` | `.kafka/kafka.json` |
 | `qwen-code`, `opencode`, `openclaw`, `cursor`, `factory`, `qoder`, `pi` | None: the CLI writes no MCP config for these seven; an MCP component is skipped |

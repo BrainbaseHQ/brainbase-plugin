@@ -111,7 +111,7 @@ When claiming, top-level `machine_kind` and `default_model` in the manifest are 
 
 ## `agent pull`, `agent push`, `agent status`
 
-`agent pull [id]` applies what changed in the cloud since this folder's last pull: instructions, playbooks, skills, MCP servers, evals, secrets, and the entrypoint. Pass `<id>` to pull an agent into an empty folder, or with `--force` to switch this folder to another agent. The platform runs this to boot every sandbox.
+`agent pull [id]` applies what changed in the cloud since this folder's last pull: instructions, playbooks, skills, MCP servers, evals, secrets, and the entrypoint. Supply `<id>` to pull an agent into an empty folder, or with `--force` to switch this folder to another agent. The platform runs this to boot every sandbox.
 
 | `agent pull` flag | Description |
 | --- | --- |
