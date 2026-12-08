@@ -66,7 +66,7 @@ Every message, mention, delegation, call or meeting on a surface becomes an ordi
 2. CLI: `brainbase agent connection list` (add `--agent <id|name>` from any folder). Each line shows the surface, whether it is connected, the identity behind it and the command that changes it.
 3. One surface in full: `brainbase agent surface <surface> status` prints `{ agent_id, surface, connected, installation_id, config, capabilities, details }`.
 4. CI: `brainbase agent connection list --json | jq -e '.integrations[] | select(.name == "slack") | .connected'`. Test the exit code or `.linked`, not only `.error`: an unlinked folder exits non-zero with `{"linked": false, "integrations": []}` and no `error` key.
-5. API: `GET /v2/cli/agents/{agent_id}/connections` (no scope needed) with `Authorization: Bearer $BRAINBASE_TOKEN`.
+5. API: `GET /v2/cli/agents/{agent_id}/connections` (no scope needed) with `Authorization: Bearer YOUR_BRAINBASE_TOKEN`.
 
 ### 2. Connect Slack
 

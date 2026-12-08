@@ -195,7 +195,7 @@ disposable machine. Full script and warnings in `references/harness-bakeoff.md`.
 - `GET /v2/agents/{agent_id}/benchmarks/analytics/summaries?benchmark_id={benchmark_id}`
   returns library summaries; `GET /v2/agents/{agent_id}/benchmarks/{benchmark_id}/analytics`
   returns one benchmark's trends.
-- Authenticate with `Authorization: Bearer $BRAINBASE_API_KEY` against
+- Authenticate with `Authorization: Bearer YOUR_BRAINBASE_API_KEY` against
   `https://api.brainbaselabs.com`. The docs do not publish response schemas for these routes;
   print what comes back rather than assuming field names.
 

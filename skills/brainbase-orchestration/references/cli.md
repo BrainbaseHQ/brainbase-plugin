@@ -244,7 +244,7 @@ Errors on this surface:
 | `BRAINBASE_ORCHESTRATION_MCP_URL` | Override the orchestration MCP host, which exposes one `create_task_for_<recipient>` tool per outgoing edge (default `https://brainbase-orchestration-mcp.onrender.com`). A base origin: the CLI appends `/t/${BRAINBASE_THREAD_ID}/mcp` itself. |
 | `BRAINBASE_TOKEN` | Credential with top priority for control-plane calls. |
 
-The orchestration built-in MCP is always installed alongside an agent's own MCPs. Overrides are read when the CLI writes harness MCP config (`agent pull`, `agent unpack`, `sync`, first install) and land in the generated `.mcp.json` / `mcp.json`; re-run `brainbase agent pull` after changing one. An override receives the agent's token (`Authorization: Bearer ${BRAINBASE_TOKEN}`), so point it only at hosts you trust.
+The orchestration built-in MCP is always installed alongside an agent's own MCPs. Overrides are read when the CLI writes harness MCP config (`agent pull`, `agent unpack`, `sync`, first install) and land in the generated `.mcp.json` / `mcp.json`; re-run `brainbase agent pull` after changing one. An override receives the agent's token in an `Authorization: Bearer` header, so point it only at hosts you trust.
 
 ## Inherited resources in agent commands
 

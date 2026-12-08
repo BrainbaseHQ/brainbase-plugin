@@ -43,7 +43,7 @@ instructions.
 - Destructive calls need an explicit confirmation first: `DELETE /v2/agents/{agent_id}` deletes the agent
   and every task it ran; `DELETE /v2/tasks/{task_id}`; `POST /v2/alerts/{alert_id}/rotate-secret`
   invalidates old signatures immediately; moving or clearing a pin changes what every new task runs.
-- Never ask for, print or write secret values. Use `$BRAINBASE_API_KEY` / `$BRAINBASE_TOKEN` placeholders.
+- Never ask for, print or write secret values. Use `YOUR_BRAINBASE_API_KEY` / `YOUR_BRAINBASE_TOKEN` placeholders.
   `GET /v2/agents/{agent_id}` returns the `secrets` map in plaintext: redact it before quoting a response.
 - Use the API key the user already has as a bearer token. The Brainbase MCP uses OAuth; never paste an API
   key into an MCP client config or URL.
@@ -80,7 +80,7 @@ instructions.
 
 ### 1. Run an agent from the API in one call and watch it
 
-1. `POST https://api.brainbaselabs.com/v2/threads` with `Authorization: Bearer $BRAINBASE_API_KEY`, body
+1. `POST https://api.brainbaselabs.com/v2/threads` with `Authorization: Bearer YOUR_BRAINBASE_API_KEY`, body
    `{"agent": {"harness": "claude_code", "instructions": "...", "model": "<model id>"}, "input": "..."}`.
    Optional spec fields: `mcp_servers`, `skills` (`registry:creator/slug@version`), `secrets`,
    `entrypoint` (bash, `cwd=/workspace`, >10 minutes fails the task), `machine_kind`, `title`. Pass

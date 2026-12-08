@@ -47,7 +47,7 @@ Where it is declared:
 
 ```bash
 curl --request POST --url "$BRAINBASE_MAS_URL/v2/agents" \
-  --header "Authorization: Bearer $BRAINBASE_TOKEN" --header "Content-Type: application/json" \
+  --header "Authorization: Bearer YOUR_BRAINBASE_TOKEN" --header "Content-Type: application/json" \
   --data '{"title": "Daily repository digest", "group_id": "<group-uuid>",
            "runtime_kind": "codex_cloud", "machine_kind": "daytona",
            "instructions": "Review the configured repositories, summarize meaningful changes, and take only the actions allowed by the trigger payload."}'
@@ -59,7 +59,7 @@ curl --request POST --url "$BRAINBASE_MAS_URL/v2/agents" \
 
 ```bash
 curl --request POST --url "$BRAINBASE_MAS_URL/v2/orchestrations" \
-  --header "Authorization: Bearer $BRAINBASE_TOKEN" --header "Content-Type: application/json" \
+  --header "Authorization: Bearer YOUR_BRAINBASE_TOKEN" --header "Content-Type: application/json" \
   --data '{"group_id": "<group-uuid>", "name": "Daily repository digest",
            "description": "Scheduled repo review and digest generation.",
            "members": ["<agent-uuid>"],

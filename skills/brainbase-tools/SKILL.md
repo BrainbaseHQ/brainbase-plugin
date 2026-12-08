@@ -34,7 +34,7 @@ The docs mirror this skill condenses is a snapshot from 2026-11-03. Fetch the li
 
 - Hosted integrations are a limited rollout: explicitly selected agents or a configured organization, on `claude_code`, `codex`, `qwen`, `opencode`, `pi` and (canary) `kafka_cloud`. Cursor, Factory and Qoder are deferred. Standalone "integrations from code" is canary only. Say so before promising an agent will have `brainbase-apps` tools, and start a new task after enablement.
 - Remote MCP servers must be public HTTPS. `localhost`, private IPs and internal hostnames are blocked; redirects are not followed; changing a server URL clears its stored credentials. Command-based servers run in the sandbox and are exempt.
-- Never put secret values in `brainbase.agent.yaml`, including under MCP `env` or `headers`. Reference agent secrets as `${GITHUB_TOKEN}` from `.brainbase/secrets.env`, or orchestration secrets as `${NAME}`. Never print PATs (`bbpat_…`), agent keys (`bb_live_…`), renewal handles (`bbir_…`) or grants (`bbig_…`).
+- Never put secret values in `brainbase.agent.yaml`, including under MCP `env` or `headers`. Reference a secret by name as `${NAME}`: an agent secret from `.brainbase/secrets.env`, or an orchestration secret. Never print PATs (`bbpat_…`), agent keys (`bb_live_…`), renewal handles (`bbir_…`) or grants (`bbig_…`).
 - Never paste an API key or token into an MCP client for the Brainbase MCP; OAuth only.
 - Connecting, disconnecting and adding integration apps, setting Allow/Ask/Deny rules, choosing **Always allow**, and acknowledging an unknown outcome are manager actions: in the CLI, `brainbase agent app connect|allow|ask|deny` are for the agent owner or a team admin, and `brainbase agent app context create` needs your own `brainbase login` session and refuses `BRAINBASE_TOKEN` and saved PATs. For the role model open `brainbase-permissions`.
 - Destructive: `brainbase agent app remove <app>` (or `brainbase agent disconnect <app>`) removes the account for everyone using the agent (asks, or `--yes`); `brainbase agent mcp remove <name>` takes a server's tools away from the agent; ending an integration context revokes its handle and grants; removing an orchestration MCP server affects every member on its next bootstrap. Confirm with the user first.
@@ -70,7 +70,7 @@ The docs mirror this skill condenses is a snapshot from 2026-11-03. Fetch the li
    mcp:
      - name: github
        url: https://api.githubcopilot.com/mcp/
-       headers: { Authorization: "Bearer ${GITHUB_TOKEN}" }
+       headers: { Authorization: "Bearer ${NAME}" }   # NAME is an agent secret
        is_enabled: true
    ```
 3. API: include `mcp_servers: [{ "name", "url" | "command", "args", "env", "headers", "is_enabled" }]` on `POST /v2/agents` or `PATCH /v2/agents/{agent_id}`. A `PATCH` that omits a server with a connected OAuth session gets `409`; resend it or pass `expected_revision` to confirm removal.
@@ -145,7 +145,7 @@ Follow `references/tutorial-first-mcp-server.md`: stand up the reference Node se
 - Kafka waits 2 seconds for MCP servers at startup and 30 seconds total including discovery; late servers surface on a later turn, and a server that misses the deadline is not retried. A mid-call server error now fails that one tool call and reconnects.
 - Orchestration MCP API: `400 invalid_name|reserved_name|transport_required|reference_not_allowed|invalid_value|invalid_secret_reference|unknown_secret_reference|invalid_destination`, `409 scoped_mcp_server_exists`, `503 orchestration_mcp_servers_disabled|orchestration_secrets_unavailable|mcp_destination_policy_unavailable`, `404` plain-string detail. The docs list no orchestration-level OAuth, while CLI 0.70.5 has `brainbase orchestration mcp add --oauth` (sign-in finished in the web app), so check live; the legacy KLS `kafka` runtime gets no orchestration servers; an agent in two orchestrations inherits nothing.
 - The seven newer CLI harnesses (`qwen-code`, `opencode`, `openclaw`, `cursor`, `factory`, `qoder`, `pi`) get no MCP config written by `agent unpack`.
-- Built-in MCP URL overrides receive the agent's token (`Authorization: Bearer ${BRAINBASE_TOKEN}`) unvalidated; set a base origin only, and re-run `brainbase agent pull` for a change to apply.
+- Built-in MCP URL overrides receive the agent's token in an `Authorization: Bearer` header, unvalidated; set a base origin only, and re-run `brainbase agent pull` for a change to apply.
 - `brainbase agent app list` and `agent app connect` warn when the agent's runtime cannot use apps yet (`tools_available` in `--json`); the integrations docs describe a limited rollout, so check live.
 - Functions have no manifest block, CLI command or public API endpoint in the docs; manage them in the console. The tutorial's `"auth": "bearer"` field and `POST /v2/agents/{id}/scopes` are not in the API reference.
 

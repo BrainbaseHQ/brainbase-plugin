@@ -74,7 +74,7 @@ All under `/v2/tasks/{task_id}`; paths are relative to the workspace root. Entry
 ```bash
 curl --request GET \
   --url "https://api.brainbaselabs.com/v2/tasks/$TASK_ID/files/download?path=solution.py" \
-  --header "Authorization: Bearer $BRAINBASE_TOKEN" --output solution.py
+  --header "Authorization: Bearer YOUR_BRAINBASE_TOKEN" --output solution.py
 ```
 
 Threads and tasks share ids: the harness-bakeoff use case downloads with `GET /v2/tasks/{thread_id}/files/download`. The API has no endpoint that runs a command in the sandbox; files are the only way in and out besides messages.

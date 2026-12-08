@@ -31,7 +31,7 @@ The mirror this skill condenses is a snapshot dated 2026-11-03. Fetch the live p
 - Push refuses, non-zero, when the cloud holds an eval this folder never pulled or one edited in the cloud since the last pull. The fix is `brainbase agent pull`, not `--force`; use `--force` only when the user explicitly wants the local list to win.
 - A manifest with no `evals` block (or `evals: []`) makes no claim: cloud evals are left alone, even under `--force`.
 - Eval writes through the API need permission to manage the agent; use a person's login session or a user-wide PAT. Under strict admission, sandbox PATs, other resource-scoped PATs and `bb_live_…` keys get `403 agent_credential_refused`. Never put a person's credential in a sandbox.
-- Never ask for, print or write token values. Point at `BRAINBASE_TOKEN` / `$BRAINBASE_API_KEY` and the console.
+- Never ask for, print or write token values. Point at `BRAINBASE_TOKEN` / `YOUR_BRAINBASE_API_KEY` and the console.
 - `DELETE /v2/agents/{agent_id}/evals/{eval_id}` is destructive and the docs do not say whether it archives or hard-deletes, and `brainbase agent evaluation delete <slug>` deletes the eval's past results with it; prefer `enabled: false` to pause, and confirm before deleting.
 - Agent-as-judge shipped via the changelog (2026-06-18); the docs cover its fields but console labels come from the changelog. Benchmarks are beta, by request.
 - Brainbase MCP coverage: tools. `evals_list`, `evals_get`, `evals_create`, `evals_update`, `evals_delete`, `evals_run` and `evals_results` manage and run evals from an MCP client. `evals_run` is billable and needs an enabled eval. Benchmarks have their own tools, covered in `brainbase-benchmarks`. Tools and write rules: `brainbase-mcp-tools`.
@@ -85,14 +85,14 @@ Console path: open the agent's Evaluations area, add the behaviour and scoring c
 ```bash
 # create
 curl -X POST "https://api.brainbaselabs.com/v2/agents/$AGENT_ID/evals" \
-  -H "Authorization: Bearer $BRAINBASE_API_KEY" -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer YOUR_BRAINBASE_API_KEY" -H 'Content-Type: application/json' \
   -d '{"slug":"answer-is-helpful","criteria":"The reply directly addresses the user'"'"'s question.","output_shape":"binary"}'
 # list / get / pause / delete
-curl "https://api.brainbaselabs.com/v2/agents/$AGENT_ID/evals?limit=50" -H "Authorization: Bearer $BRAINBASE_API_KEY"
-curl "https://api.brainbaselabs.com/v2/agents/$AGENT_ID/evals/$EVAL_ID" -H "Authorization: Bearer $BRAINBASE_API_KEY"
+curl "https://api.brainbaselabs.com/v2/agents/$AGENT_ID/evals?limit=50" -H "Authorization: Bearer YOUR_BRAINBASE_API_KEY"
+curl "https://api.brainbaselabs.com/v2/agents/$AGENT_ID/evals/$EVAL_ID" -H "Authorization: Bearer YOUR_BRAINBASE_API_KEY"
 curl -X PATCH "https://api.brainbaselabs.com/v2/agents/$AGENT_ID/evals/$EVAL_ID" \
-  -H "Authorization: Bearer $BRAINBASE_API_KEY" -H 'Content-Type: application/json' -d '{"enabled":false}'
-curl -X DELETE "https://api.brainbaselabs.com/v2/agents/$AGENT_ID/evals/$EVAL_ID" -H "Authorization: Bearer $BRAINBASE_API_KEY"
+  -H "Authorization: Bearer YOUR_BRAINBASE_API_KEY" -H 'Content-Type: application/json' -d '{"enabled":false}'
+curl -X DELETE "https://api.brainbaselabs.com/v2/agents/$AGENT_ID/evals/$EVAL_ID" -H "Authorization: Bearer YOUR_BRAINBASE_API_KEY"
 ```
 
 Body fields: `slug` and `criteria` required on create; `icon`, `judge_model`, `enabled`, `judge_type` (`model` | `agent`), `judge_agent_id` (uuid), `output_shape`, `classification_values` optional; all optional on `PATCH`. If the agent is also managed from a manifest, pull afterwards so the next push does not see the API-created eval as "never pulled" and refuse. Full field tables in `references/api.md`.

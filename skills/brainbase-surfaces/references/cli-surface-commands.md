@@ -217,7 +217,7 @@ A timed-out wait exits 1 and Ctrl-C exits 130; both print the resume command, an
 | `BRAINBASE_GITHUB_MCP_URL` | Override the GitHub connector MCP host (default `https://brainbase-github-mcp.onrender.com`). |
 | `BRAINBASE_LINEAR_MCP_URL` | Override the Linear connector MCP host, installed while Linear is connected (default `https://brainbase-linear-mcp.onrender.com`). |
 
-The MCP overrides are base origins; the CLI appends `/t/${BRAINBASE_THREAD_ID}/mcp` itself. They are read when the CLI writes harness MCP config (`agent pull`, `agent unpack`, `sync`, first install), so changing one needs a new `brainbase agent pull`. Every built-in MCP entry authenticates as `Authorization: Bearer ${BRAINBASE_TOKEN}` and the host is not validated: point them only at hosts you trust.
+The MCP overrides are base origins; the CLI appends `/t/${BRAINBASE_THREAD_ID}/mcp` itself. They are read when the CLI writes harness MCP config (`agent pull`, `agent unpack`, `sync`, first install), so changing one needs a new `brainbase agent pull`. Every built-in MCP entry sends the agent's token in an `Authorization: Bearer` header and the host is not validated: point them only at hosts you trust.
 
 ## Control-plane endpoints and scopes
 

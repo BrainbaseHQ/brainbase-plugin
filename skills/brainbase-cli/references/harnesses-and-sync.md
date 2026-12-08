@@ -67,7 +67,7 @@ Instruction and playbook blocks are bracketed by `<!-- brainbase:start … -->` 
 
 ## Built-in MCP servers
 
-`agent unpack` (and `pull`, `sync`, first install) writes built-in MCP servers beside the agent's own: orchestration always; memory and browser unless `capabilities.memory` / `capabilities.browser` is `false`; Slack, meeting, GitHub and Linear only while that surface is connected. Each entry's URL is `<base>/t/${BRAINBASE_THREAD_ID}/mcp` with `Authorization: Bearer ${BRAINBASE_TOKEN}`; the bases are the `BRAINBASE_*_MCP_URL` variables in `references/environment-and-files.md`. After connecting or disconnecting a surface, re-run `agent pull` to add or drop its built-in. `.brainbase/resolved-mcps.json` lists what the last unpack resolved; `.brainbase/installed-mcps.json` records what it wrote into native config so a later unpack removes only its own entries.
+`agent unpack` (and `pull`, `sync`, first install) writes built-in MCP servers beside the agent's own: orchestration always; memory and browser unless `capabilities.memory` / `capabilities.browser` is `false`; Slack, meeting, GitHub and Linear only while that surface is connected. Each entry's URL is `<base>/t/${BRAINBASE_THREAD_ID}/mcp` with the agent's token in an `Authorization: Bearer` header (written as an environment reference, not a value); the bases are the `BRAINBASE_*_MCP_URL` variables in `references/environment-and-files.md`. After connecting or disconnecting a surface, re-run `agent pull` to add or drop its built-in. `.brainbase/resolved-mcps.json` lists what the last unpack resolved; `.brainbase/installed-mcps.json` records what it wrote into native config so a later unpack removes only its own entries.
 
 ## Syncing
 

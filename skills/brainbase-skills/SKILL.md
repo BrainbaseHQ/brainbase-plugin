@@ -100,7 +100,7 @@ API:
 
 ```bash
 curl -X PATCH https://api.brainbaselabs.com/v2/agents/$AGENT_ID \
-  -H "Authorization: Bearer $BRAINBASE_API_KEY" -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_BRAINBASE_API_KEY" -H "Content-Type: application/json" \
   -d '{"skills":[{"source":"registry:acme/pdf-extract@1.2.0"}],"expected_revision":42}'
 ```
 

@@ -49,7 +49,7 @@ API (enabled canary): accepts a signed-in person's session token with management
 ```bash
 curl --request POST \
   --url "https://api.brainbaselabs.com/v2/integration-contexts" \
-  --header "Authorization: Bearer $BRAINBASE_SESSION_TOKEN" \
+  --header "Authorization: Bearer YOUR_BRAINBASE_SESSION_TOKEN" \
   --header "Content-Type: application/json" \
   --data '{"agent_id": "'"$AGENT_ID"'", "application": "nightly-report", "max_lifetime_s": 2592000}'
 ```
@@ -103,7 +103,7 @@ Without the SDK, send the renewal handle, and nothing else, to the renew endpoin
 ```bash
 curl --request POST \
   --url "https://api.brainbaselabs.com/v2/integration-grants/renew" \
-  --header "Authorization: Bearer $BRAINBASE_RENEWAL_HANDLE" \
+  --header "Authorization: Bearer YOUR_BRAINBASE_RENEWAL_HANDLE" \
   --header "Content-Type: application/json" \
   --data '{}'
 ```
@@ -120,7 +120,7 @@ Response: `{ grant: "bbig_…", grant_expires_at, renewal_handle: "bbir_…", re
 Stateless Streamable HTTP at `https://brainbase-pipedream-mcp.onrender.com/mcp`. Send the current access grant as bearer token on every request. The agent comes from the grant, so no tool takes an agent id. Tools, inputs and result shape are those in `integrations.md`.
 
 ```python
-import asyncio, os, uuid
+import asyncio, uuid
 import httpx
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
@@ -128,7 +128,7 @@ from mcp.client.streamable_http import streamable_http_client
 URL = "https://brainbase-pipedream-mcp.onrender.com/mcp"
 
 async def call(tool: str, arguments: dict) -> dict:
-    grant = os.environ["BRAINBASE_ACCESS_GRANT"]
+    grant = "YOUR_BRAINBASE_ACCESS_GRANT"  # the current grant, loaded from wherever your app keeps it
     http = httpx.AsyncClient(headers={"Authorization": f"Bearer {grant}"}, timeout=300)
     async with http, streamable_http_client(URL, http_client=http) as (read, write, _):
         async with ClientSession(read, write) as session:
@@ -202,7 +202,7 @@ brainbase agent app context end "$CONTEXT_ID" --reason "job retired"
 ```bash
 curl --request POST \
   --url "https://api.brainbaselabs.com/v2/integration-contexts/$CONTEXT_ID/end" \
-  --header "Authorization: Bearer $BRAINBASE_SESSION_TOKEN" \
+  --header "Authorization: Bearer YOUR_BRAINBASE_SESSION_TOKEN" \
   --header "Content-Type: application/json" \
   --data '{"reason": "job retired"}'
 ```

@@ -31,7 +31,7 @@ Snapshot: 2026-11-03
 ## 1. Base URL and authentication
 
 Base `https://api.brainbaselabs.com`. Every request sends a Brainbase API key as a bearer token:
-`Authorization: Bearer $BRAINBASE_API_KEY`. Create keys at `app.brainbaselabs.com` (keys can be named and
+`Authorization: Bearer YOUR_BRAINBASE_API_KEY`. Create keys at `app.brainbaselabs.com` (keys can be named and
 renamed, changelog 2026-06-18). Other credential classes you will meet in errors: personal access tokens
 `bbpat_…` (CLI; `read`/`publish`/`admin` scopes; outside `/v2/cli` the docs say thread creation, agent
 secrets, file uploads, orchestration writes and benchmark mutations check `publish` unconditionally while
@@ -89,7 +89,7 @@ Example:
 
 ```bash
 curl https://api.brainbaselabs.com/v2/threads \
-  -H "Authorization: Bearer $BRAINBASE_API_KEY" -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_BRAINBASE_API_KEY" -H "Content-Type: application/json" \
   -d '{"agent": {"harness": "claude_code",
                  "instructions": "You are a concise research assistant.",
                  "model": "claude-sonnet-5"},
@@ -191,7 +191,7 @@ Example:
 
 ```bash
 curl "https://api.brainbaselabs.com/v2/tasks/$THREAD_ID/inputs" \
-  -H "Authorization: Bearer $BRAINBASE_API_KEY" -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_BRAINBASE_API_KEY" -H "Content-Type: application/json" \
   -d '{"input_id": "11111111-1111-4111-8111-111111111111",
        "messages": [{"role": "user", "content": "Now name three popular MCP servers, one line each."}],
        "expected_generation": 0}'

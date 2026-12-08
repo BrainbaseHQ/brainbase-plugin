@@ -44,7 +44,7 @@ Public API requests send a Brainbase API key as a bearer token:
 
 ```bash
 curl "https://api.brainbaselabs.com/v2/agents/$AGENT_ID/evals" \
-  -H "Authorization: Bearer $BRAINBASE_API_KEY"
+  -H "Authorization: Bearer YOUR_BRAINBASE_API_KEY"
 ```
 
 The docs' curl examples write `Authorization: Bearer YOUR_API_KEY`. Never paste a key into chat, a file or an MCP client configuration; keep it in an environment variable. The control-plane prefix accepts a PAT (`bbpat_…`) or a login-session access token; `BRAINBASE_TOKEN` takes priority over a saved PAT and a session.
@@ -92,7 +92,7 @@ Request body:
 ```bash
 curl --request POST \
   --url "https://api.brainbaselabs.com/v2/agents/$AGENT_ID/evals" \
-  --header "Authorization: Bearer $BRAINBASE_API_KEY" \
+  --header "Authorization: Bearer YOUR_BRAINBASE_API_KEY" \
   --header 'Content-Type: application/json' \
   --data '{
     "slug": "asks-for-missing-info",
@@ -122,7 +122,7 @@ Path: `agent_id`, `eval_id`. Every body field is optional: `slug`, `criteria`, `
 ```bash
 curl --request PATCH \
   --url "https://api.brainbaselabs.com/v2/agents/$AGENT_ID/evals/$EVAL_ID" \
-  --header "Authorization: Bearer $BRAINBASE_API_KEY" \
+  --header "Authorization: Bearer YOUR_BRAINBASE_API_KEY" \
   --header 'Content-Type: application/json' \
   --data '{ "enabled": false }'
 ```
@@ -142,7 +142,7 @@ Path: `agent_id`. Query: `task_id` (uuid, optional), `limit` (integer, optional)
 ```bash
 curl --request GET \
   --url "https://api.brainbaselabs.com/v2/agents/$AGENT_ID/eval-runs?task_id=$TASK_ID&limit=20" \
-  --header "Authorization: Bearer $BRAINBASE_API_KEY"
+  --header "Authorization: Bearer YOUR_BRAINBASE_API_KEY"
 ```
 
 ## 10. The eval run object and what `status` means
@@ -209,7 +209,7 @@ Read-only by design: definitions are managed through the manifest, so these answ
 
 ```bash
 curl "https://api.brainbaselabs.com/v2/cli/agents/$AGENT_ID/eval-runs?limit=20" \
-  -H "Authorization: Bearer $BRAINBASE_TOKEN"
+  -H "Authorization: Bearer YOUR_BRAINBASE_TOKEN"
 ```
 
 ## 13. Manifest replacement, `reconcile_evals` and revisions

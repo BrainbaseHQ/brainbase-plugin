@@ -27,7 +27,7 @@ Snapshot: 2026-12-01
 | User-wide PAT | `bbpat_…` | `brainbase token create` or the dashboard | Permission scopes `read`/`publish`/`admin` | Everything the user can reach, subject to scopes; cannot mint tokens or call web-app-only commands |
 | Agent-bound PAT | `bbpat_…` planted as `BRAINBASE_TOKEN` in a sandbox | Brainbase, when an agent's sandbox starts or a scheduled trigger fires | Permission scopes plus internal `code:execute`, `messages:write_roles` | That agent plus orchestration peers it has an edge to |
 | Thread-bound PAT | `bbpat_…` | Brainbase, per running thread | As above | That thread only |
-| API key | Bearer token, `$BRAINBASE_API_KEY` | Console ("Create a key from your Brainbase settings") | Docs say only "subject to your normal Brainbase access" | Public `/v2` API |
+| API key | Bearer token, `YOUR_BRAINBASE_API_KEY` | Console ("Create a key from your Brainbase settings") | Docs say only "subject to your normal Brainbase access" | Public `/v2` API |
 | Agent task key | `bb_live_…`, `BB_TASK_KEY` in sandbox | `brainbase link`, `agent create` (`POST /v2/cli/agents/{agent_id}/keys`) | Refused on every scoped `/v2/cli` route | Sandbox call-backs to Brainbase |
 | Brainbase MCP OAuth | OAuth JWT, scope `mcp:all` | OAuth consent in the MCP client | "Remains bounded by your normal Brainbase access" | The Brainbase MCP at `https://api.brainbaselabs.com/mcp` |
 | Integration renewal handle | `bbir_` + 64 hex | `brainbase agent app context create` or `POST /v2/integration-contexts` | n/a | Only `POST /v2/integration-grants/renew` |
@@ -152,7 +152,7 @@ Rule of thumb: `401` means the server did not accept the credential at all; `403
 
 ## 9. API keys and Brainbase MCP OAuth
 
-- "Brainbase API requests use API keys." Create one in the console, then `curl "https://api.brainbaselabs.com/v2/agents" -H "Authorization: Bearer $BRAINBASE_API_KEY"`. The docs do not describe scopes, expiry or rotation for API keys; they show them as the public API's bearer token and say they appear in Settings.
+- "Brainbase API requests use API keys." Create one in the console, then `curl "https://api.brainbaselabs.com/v2/agents" -H "Authorization: Bearer YOUR_BRAINBASE_API_KEY"`. The docs do not describe scopes, expiry or rotation for API keys; they show them as the public API's bearer token and say they appear in Settings.
 - The Brainbase MCP at `https://api.brainbaselabs.com/mcp` uses a separate OAuth connection and requests `mcp:all`. "Do not paste an API key into an MCP client": keep REST keys out of MCP URLs, headers and installer configuration. Codex reauthenticates with `codex mcp login brainbase --scopes mcp:all`. RFC 9728 metadata is at `GET /.well-known/oauth-protected-resource`.
 - Evaluations: "Supabase login sessions, MCP OAuth JWTs and user-wide PATs retain their existing access checks."
 
@@ -200,4 +200,4 @@ brainbase agent app context end "$CONTEXT_ID" --reason "job retired"
 
 ## 12. Service routing and host variables
 
-Authentication is shared across three surfaces: control plane at `https://api.brainbaselabs.com/v2/cli` (override `BRAINBASE_CONTROL_PLANE_URL`; the same router is served under `/api/cli`); registry and model proxy at `https://api.v1.brainbaselabs.com` (`BRAINBASE_REGISTRY_URL`, `BRAINBASE_PROXY_URL`, legacy `BRAINBASE_API_URL`); the web app for `integrations` and surface provider operations (`BRAINBASE_WEB_URL`, default `https://app.brainbaselabs.com` or the console you logged in through). Every built-in MCP entry the CLI writes authenticates as `Authorization: Bearer ${BRAINBASE_TOKEN}`, and the CLI does not validate the host in a `BRAINBASE_*_MCP_URL` override, so point those only at hosts you trust.
+Authentication is shared across three surfaces: control plane at `https://api.brainbaselabs.com/v2/cli` (override `BRAINBASE_CONTROL_PLANE_URL`; the same router is served under `/api/cli`); registry and model proxy at `https://api.v1.brainbaselabs.com` (`BRAINBASE_REGISTRY_URL`, `BRAINBASE_PROXY_URL`, legacy `BRAINBASE_API_URL`); the web app for `integrations` and surface provider operations (`BRAINBASE_WEB_URL`, default `https://app.brainbaselabs.com` or the console you logged in through). Every built-in MCP entry the CLI writes sends the agent's token in an `Authorization: Bearer` header, and the CLI does not validate the host in a `BRAINBASE_*_MCP_URL` override, so point those only at hosts you trust.

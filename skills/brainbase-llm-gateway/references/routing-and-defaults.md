@@ -32,7 +32,7 @@ Treat the docs page as stale on this point and read the default from `GET /v2/mo
 
 ## 2. `GET /v2/models`
 
-Lists the available model IDs and the default for each harness. `auto` and `auto:open` are not listed (they are routing modes). Cursor, Factory and Qoder have no default. The docs mirror has no separate reference page for this endpoint beyond the sentence on docs/models; call it with the user's API key (`Authorization: Bearer $BRAINBASE_API_KEY`) against `https://api.brainbaselabs.com/v2/models` and treat the response as the authority on availability for that workspace.
+Lists the available model IDs and the default for each harness. `auto` and `auto:open` are not listed (they are routing modes). Cursor, Factory and Qoder have no default. The docs mirror has no separate reference page for this endpoint beyond the sentence on docs/models; call it with the user's API key (`Authorization: Bearer YOUR_BRAINBASE_API_KEY`) against `https://api.brainbaselabs.com/v2/models` and treat the response as the authority on availability for that workspace.
 
 ## 3. Auto routing
 
@@ -83,12 +83,12 @@ API:
 ```bash
 # create with a model (or "default_model": null for no model of its own)
 curl -X POST https://api.brainbaselabs.com/v2/agents \
-  -H "Authorization: Bearer $BRAINBASE_API_KEY" -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_BRAINBASE_API_KEY" -H "Content-Type: application/json" \
   -d '{"title": "Repo Assistant", "runtime_kind": "codex", "default_model": "gpt-6-sol"}'
 
 # change it later; omitted fields are left unchanged
 curl -X PATCH https://api.brainbaselabs.com/v2/agents/$AGENT_ID \
-  -H "Authorization: Bearer $BRAINBASE_API_KEY" -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_BRAINBASE_API_KEY" -H "Content-Type: application/json" \
   -d '{"default_model": "claude-opus-5-5"}'
 ```
 
@@ -98,7 +98,7 @@ curl -X PATCH https://api.brainbaselabs.com/v2/agents/$AGENT_ID \
 
 ```bash
 curl -X POST https://api.brainbaselabs.com/v2/threads \
-  -H "Authorization: Bearer $BRAINBASE_API_KEY" -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_BRAINBASE_API_KEY" -H "Content-Type: application/json" \
   -d '{"agent": {"harness": "claude_code", "instructions": "You are a concise research assistant.", "model": "claude-sonnet-5"},
        "input": "In two sentences, what is MCP?"}'
 ```
@@ -107,7 +107,7 @@ curl -X POST https://api.brainbaselabs.com/v2/threads \
 
 ```bash
 curl -X POST https://api.brainbaselabs.com/v2/tasks \
-  -H "Authorization: Bearer $BRAINBASE_API_KEY" -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_BRAINBASE_API_KEY" -H "Content-Type: application/json" \
   -d '{"agent_id": "'"$AGENT_ID"'", "default_model": "gpt-6-luna", "initial_messages": [{"role": "user", "content": "triage the open PRs"}], "auto_run": true}'
 
 brainbase task create --message "triage the open PRs" --model gpt-6-luna

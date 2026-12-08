@@ -114,7 +114,7 @@ brainbase task get <task-id>                                 # model: <id> or "a
 
 ```bash
 curl -X PATCH https://api.brainbaselabs.com/v2/tasks/$TASK_ID \
-  -H "Authorization: Bearer $BRAINBASE_API_KEY" -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_BRAINBASE_API_KEY" -H "Content-Type: application/json" \
   -d '{"model": "gpt-6-sol"}'            # or {"clear_model": true}; model and clear_model cannot be combined
 ```
 

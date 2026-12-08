@@ -47,7 +47,7 @@ The second layer is **which credential** is talking. A browser login session (a 
 | Permission scope | `read`, `publish`, `admin`; only `publish` and three `read` checks are enforced; `admin` grants nothing today | `--scopes`, `403 PAT lacks required scope: …` |
 | Resource scope | User-wide, one agent, or one thread; agent/thread-bound PATs are minted by Brainbase for sandboxes | `403 credential_scope_denied`, `agent_credential_refused` |
 | Internal scopes | `code:execute`, `messages:write_roles`; planted in sandboxes, cannot be minted | task code run, non-`user` message roles |
-| API key | Bearer token for the public `/v2` API, created in the console | `Authorization: Bearer $BRAINBASE_API_KEY` |
+| API key | Bearer token for the public `/v2` API, created in the console | `Authorization: Bearer YOUR_BRAINBASE_API_KEY` |
 | Agent task key | `bb_live_…`; minted by `brainbase link`; refused on every scoped `/v2/cli` route | `POST /v2/cli/agents/{agent_id}/keys`, `BB_TASK_KEY` |
 | Integration grant | `bbir_…` renewal handle, `bbig_…` access grant, for code calling `brainbase-apps` | `brainbase agent app context create` |
 | Allow / Ask / Deny | Per-app or per-action rule; action rule beats app rule; task rule beats agent rule | Tools page, `brainbase agent app allow\|ask\|deny`, `brainbase agent app rule list` |

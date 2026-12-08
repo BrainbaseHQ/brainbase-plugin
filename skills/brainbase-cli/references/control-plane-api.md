@@ -26,7 +26,7 @@ Every path is relative to `https://api.brainbaselabs.com/v2/cli`; `BRAINBASE_CON
 
 ```bash
 curl "https://api.brainbaselabs.com/v2/cli/orgs" \
-  -H "Authorization: Bearer $BRAINBASE_TOKEN"
+  -H "Authorization: Bearer YOUR_BRAINBASE_TOKEN"
 ```
 
 Send a bearer token: a PAT (`bbpat_…`) or the access token from a browser login session; both are accepted on every endpoint. Every write on the documented surface (23 endpoints) requires the `publish` scope; three surface reads require `read`; the other 17 reads require none. A session token carries no scope list and is never scope-checked. Control-plane commands fall back to the PAT saved by `token create` when the session cannot be used and its account matches; `BRAINBASE_TOKEN` takes priority over both.

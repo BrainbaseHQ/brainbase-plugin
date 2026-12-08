@@ -80,7 +80,7 @@ The CLI installs built-in MCP servers beside an agent's own. Orchestration is al
 | `BRAINBASE_LINEAR_MCP_URL` | `https://brainbase-linear-mcp.onrender.com` (installed while Linear is connected) |
 | `BRAINBASE_ORCHESTRATION_MCP_URL` | `https://brainbase-orchestration-mcp.onrender.com` (one `create_task_for_<recipient>` tool per outgoing edge) |
 
-Read when the CLI writes harness MCP config (`agent pull`, `agent unpack`, `sync`, first install) and written into the generated `.mcp.json` / `mcp.json`; changing one has no effect until you re-run `agent pull`. Trailing slashes are stripped; an empty value counts as unset. Every built-in entry authenticates as `Authorization: Bearer ${BRAINBASE_TOKEN}` and the host is not validated, so point these only at hosts you trust.
+Read when the CLI writes harness MCP config (`agent pull`, `agent unpack`, `sync`, first install) and written into the generated `.mcp.json` / `mcp.json`; changing one has no effect until you re-run `agent pull`. Trailing slashes are stripped; an empty value counts as unset. Every built-in entry sends the agent's token in an `Authorization: Bearer` header and the host is not validated, so point these only at hosts you trust.
 
 ## Authentication, integration-credential, CI, and state variables
 

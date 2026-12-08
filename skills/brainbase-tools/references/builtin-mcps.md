@@ -31,7 +31,7 @@ Each override value is a base origin, not a full endpoint. The CLI appends the p
 
 These variables are read only when the CLI writes harness MCP config, and the resolved URL lands in the generated `.mcp.json` / `mcp.json`. Setting or unsetting one has no effect on an agent already pulled: re-run `brainbase agent pull`.
 
-Every built-in MCP entry authenticates as `Authorization: Bearer ${BRAINBASE_TOKEN}`, and the CLI does not validate the host you supply. Whatever URL you set is handed the agent's token when the harness connects, so point these only at hosts you trust (staging, or a self-hosted deployment).
+Every built-in MCP entry sends the agent's token in an `Authorization: Bearer` header, and the CLI does not validate the host you supply. Whatever URL you set is handed the agent's token when the harness connects, so point these only at hosts you trust (staging, or a self-hosted deployment).
 
 ## Capabilities in the manifest
 

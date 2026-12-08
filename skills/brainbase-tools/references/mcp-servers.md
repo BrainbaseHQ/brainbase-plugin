@@ -43,7 +43,7 @@ Changelog 2026-07-14: Agent Tools has a searchable directory of verified OAuth M
 
 ## 4. The manifest `mcp` block
 
-`brainbase.agent.yaml` carries MCP server definitions but never credentials. Keep API keys and tokens out of it, including under `env` and `headers`; agent secrets live in the gitignored `.brainbase/secrets.env` (written by `agent pull`, synced by `agent push`), and MCP config may reference them as `${GITHUB_TOKEN}`.
+`brainbase.agent.yaml` carries MCP server definitions but never credentials. Keep API keys and tokens out of it, including under `env` and `headers`; agent secrets live in the gitignored `.brainbase/secrets.env` (written by `agent pull`, synced by `agent push`), and MCP config may reference one by name as `${NAME}`.
 
 ```yaml
 mcp:

@@ -123,7 +123,7 @@ Create example:
 
 ```bash
 curl --request POST --url https://api.brainbaselabs.com/v2/agents \
-  --header "Authorization: Bearer $BRAINBASE_API_KEY" \
+  --header "Authorization: Bearer YOUR_BRAINBASE_API_KEY" \
   --header 'Content-Type: application/json' \
   --data '{
     "title": "Research assistant",
