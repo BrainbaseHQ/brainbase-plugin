@@ -162,8 +162,10 @@ success         nightly smoke suite
   sandbox  3d86f338-305c-432c-94b6-12fc6c91d446
 
   EVAL VERDICTS
-  pass  answers-the-question
+  <verdict>  <eval slug>
 ```
+
+Each row under EVAL VERDICTS is one eval: its verdict (`pass` in the docs' sample, for an eval named `answers-the-question`), then the eval's slug.
 
 When Brainbase stops a task because there are no credits left or a billing limit was reached, `failure` says so with the service's detail; add credits or raise the limit, then run the task again.
 
