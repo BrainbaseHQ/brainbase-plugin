@@ -160,7 +160,7 @@ Rules:
   `BRAINBASE_API_URL`, `BRAINBASE_SHARED_DIR`, `BB_TASK_KEY`, `MEDIA_API_KEY`, `PROXY_BASE_URL`,
   `IS_SANDBOX`. Use your own prefix; avoid `BRAINBASE_`. `ANTHROPIC_BASE_URL` and `OPENAI_BASE_URL` are not
   reserved.
-- The agent reads them the normal way, e.g. `process.env.LINEAR_API_KEY`.
+- The agent reads them the normal way, e.g. `process.env.NAME`.
 - Inheritance: an agent inherits the secrets of the orchestration it belongs to (one orchestration at a
   time); inherited keys show the source orchestration; an agent-level key of the same name overrides.
   Names and conflicts: `GET /v2/agents/{agent_id}/secrets/inherited`. (`brainbase-orchestration`)
@@ -168,7 +168,7 @@ Rules:
   `QODER_PERSONAL_ACCESS_TOKEN`/`BRAINBASE_QODER_PAT`) are ordinary agent or orchestration secrets.
 - Uses: API keys, private configuration (base URLs, tenant ids), entrypoint setup credentials, function
   runtime values. Add a secret when a value is private, environment-specific or likely to rotate.
-- Best practices: clear uppercase keys like `LINEAR_API_KEY`, `CRM_BASE_URL`; smallest-scoped credential;
+- Best practices: clear uppercase keys like `LINEAR_WORKSPACE`, `CRM_BASE_URL`; smallest-scoped credential;
   rotate when people leave or credentials are exposed; never paste values into instructions, playbooks,
   memory, `brainbase.agent.yaml` or example files; remove unused secrets.
 

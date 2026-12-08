@@ -10,7 +10,7 @@ description: >-
   publishing a skill to the registry; and when to use a skill rather than
   instructions or a playbook. Use when the user mentions a Brainbase skill or
   the skill registry, runs `brainbase skill …`, edits `skills:` in a
-  `brainbase.agent.yaml`, passes `skills` to `POST /v2/agents`, asks why an
+  `brainbase.agent.yaml`, supplies `skills` to `POST /v2/agents`, asks why an
   agent cannot find a skill it installed, wants to publish or pin a skill
   version, or asks whether something belongs in instructions, a playbook or a
   skill. Not for Claude Code skills in general, for templates and the rest of
@@ -104,7 +104,7 @@ curl -X PATCH https://api.brainbaselabs.com/v2/agents/$AGENT_ID \
   -d '{"skills":[{"source":"registry:acme/pdf-extract@1.2.0"}],"expected_revision":42}'
 ```
 
-Omitted fields are left unchanged; `skills` replaces the array you send. Pass `expected_revision` (from `GET /v2/cli/agents/{agent_id}/revision`) to get a `409` `revision_conflict` instead of clobbering a concurrent edit. Inside a sandbox the runner runs `brainbase agent pull` at boot, which is when declared skills are installed; the entrypoint runs after that.
+Omitted fields are left unchanged; `skills` replaces the array you send. Supply `expected_revision` (from `GET /v2/cli/agents/{agent_id}/revision`) to get a `409` `revision_conflict` instead of clobbering a concurrent edit. Inside a sandbox the runner runs `brainbase agent pull` at boot, which is when declared skills are installed; the entrypoint runs after that.
 
 ### 2. Install a skill into the harness folder you are in
 
@@ -191,7 +191,7 @@ Check in this order; each item maps to a fix the docs or changelog describe:
 | Version range (`@^2.0`) in a manifest | Every manifest-reading command rejects it and exits non-zero. | Pin an exact `MAJOR.MINOR.PATCH` or omit the version. |
 | `skill update <slug>` for a skill that is not installed | Prints `No skill named <slug> found.` and exits `1`. | Install it first; branch on the exit code, not the text. |
 | `skill remove <slug>` for a skill that is not installed | Same sentence, exits `0` (nothing to do). | Safe to run unconditionally in teardown. |
-| `skill remove`, or `skill add` over an existing skill, with no terminal | Refuses and names `--yes`; exits non-zero. | Pass `--yes`; set `BRAINBASE_NON_INTERACTIVE=1` in CI. |
+| `skill remove`, or `skill add` over an existing skill, with no terminal | Refuses and names `--yes`; exits non-zero. | Supply `--yes`; set `BRAINBASE_NON_INTERACTIVE=1` in CI. |
 | `skill publish --yes` without `--name` or `--skill-version` | Refused: both are required for non-interactive publishes. | Pass both flags. |
 | `template publish` where a bundled skill does not reach the registry | Skill stays inline, run ends `PUBLISHED (PARTIAL)`, exit `1`. | Read the named skills; see `brainbase-cli`. |
 | Read-scoped PAT on a write | `403` `PAT lacks required scope: publish`. | Mint a token with `read,publish`. |

@@ -26,7 +26,7 @@ Guidance from the docs:
 
 - Keep functions narrow, typed and deterministic; broad functions are harder to use safely.
 - Give every tool a clear name and description so the model knows when to call it.
-- Store credentials as agent secrets instead of hard-coding them in function code. Secrets cover the "function runtime": values custom functions need without hard-coding, read through the runtime's normal environment-variable interface (for example `process.env.LINEAR_API_KEY`). Keys match `^[A-Z][A-Z0-9_]*$`.
+- Store credentials as agent secrets instead of hard-coding them in function code. Secrets cover the "function runtime": values custom functions need without hard-coding, read through the runtime's normal environment-variable interface (for example `process.env.NAME`). Keys match `^[A-Z][A-Z0-9_]*$`.
 - Functions are edited in the agent's Tools area (console). Agent versions show function scripts line by line in diffs (changelog 2026-08-21), but functions, workflows, modes and permission rules are not yet part of a pinned version (docs/agent/versions).
 
 The docs give no manifest block, CLI command or public API endpoint for functions: the manifest has `instructions`, `entrypoint`, `playbooks`, `skills`, `mcp`, `evals` and `capabilities` only, and `brainbase agent push` syncs none of a function's definition. Manage functions in the console and fetch the live Tools page for the editor's fields.

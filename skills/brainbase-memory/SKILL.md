@@ -235,7 +235,7 @@ cat .brainbase/installed-mcps.json    # what unpack actually wrote into native h
 brainbase mcp check                   # probes servers; reads resolved-mcps.json when no native config exists
 ```
 
-Where the entry lands: `.mcp.json` (project) or `~/.claude.json` (global) for
+Where the entry lands: `.mcp.json` (project) or Claude Code's user config file (global) for
 `claude-code`, `~/.codex/config.toml` for `codex`, `.kafka/kafka.json` for `kafka`.
 The CLI writes no MCP config for the other seven harnesses, so an MCP component is
 skipped there; the docs do not say separately how cloud tasks on those harnesses get

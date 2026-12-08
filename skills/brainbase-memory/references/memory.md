@@ -227,7 +227,7 @@ The sibling overrides (`BRAINBASE_BROWSER_MCP_URL`, `BRAINBASE_SLACK_MCP_URL`,
 
 | Harness | MCP config written by the CLI |
 | --- | --- |
-| `claude-code` | `.mcp.json` (project) / `~/.claude.json` → `mcpServers` (global) |
+| `claude-code` | `.mcp.json` (project) / Claude Code's user config file, under `mcpServers` (global) |
 | `codex` | `~/.codex/config.toml` `[mcp_servers.<slug>]` |
 | `kafka` | `.kafka/kafka.json` |
 | `qwen-code`, `opencode`, `openclaw`, `cursor`, `factory`, `qoder`, `pi` | None: the CLI writes no MCP config for these seven; an MCP component is skipped |

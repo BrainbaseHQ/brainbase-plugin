@@ -126,7 +126,7 @@ instructions.
 2. `POST /v2/tasks` with `agent_id` (required), `initial_messages`, `auto_run`, `title`, `metadata`
    (`key:value` labels; filter `GET /v2/tasks?metadata=key:value`), `default_model`, `machine_size`,
    `parent_task_id`, `agent_version_id`. CLI: `brainbase task create --message "…" --wait`.
-3. Change later with `PATCH /v2/agents/{agent_id}` (omitted fields unchanged; pass `expected_revision` to
+3. Change later with `PATCH /v2/agents/{agent_id}` (omitted fields unchanged; supply `expected_revision` to
    get `409 revision_conflict` instead of overwriting; omitting an OAuth-connected MCP server without
    `expected_revision` returns `409`). `PATCH /v2/tasks/{task_id}` changes `title`, labels
    (`metadata_patch.set/unset`), `model` (from the next turn) or `clear_model`.

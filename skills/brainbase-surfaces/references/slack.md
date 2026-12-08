@@ -34,7 +34,7 @@ brainbase agent surface slack manifest get --app-name "Release Bot" --output sla
 
 ```bash
 # both values as JSON on stdin (cleanest for a secret manager)
-vault kv get -format=json -field=data secret/slack | brainbase agent connect slack
+<command that prints both values as JSON> | brainbase agent connect slack
 
 # environment variables, read without echoing
 printf 'Slack bot token: ' >&2;      read -rs BRAINBASE_SLACK_BOT_TOKEN;      echo >&2

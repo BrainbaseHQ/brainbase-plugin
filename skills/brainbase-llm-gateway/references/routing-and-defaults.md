@@ -103,7 +103,7 @@ curl -X POST https://api.brainbaselabs.com/v2/threads \
        "input": "In two sentences, what is MCP?"}'
 ```
 
-`agent.harness` is the public name for `runtime_kind`; `agent.model` is optional ("Model the harness runs, e.g. `claude-sonnet-5` or `claude-opus-4-8`. Omit to use the harness default."). Change only `harness` to run the same spec on another harness; the model carries over unchanged, subject to the per-harness rules in `model-catalog.md`. Pass `agent_id` instead of `agent` to use an existing agent.
+`agent.harness` is the public name for `runtime_kind`; `agent.model` is optional ("Model the harness runs, e.g. `claude-sonnet-5` or `claude-opus-4-8`. Omit to use the harness default."). Change only `harness` to run the same spec on another harness; the model carries over unchanged, subject to the per-harness rules in `model-catalog.md`. Supply `agent_id` instead of `agent` to use an existing agent.
 
 ```bash
 curl -X POST https://api.brainbaselabs.com/v2/tasks \

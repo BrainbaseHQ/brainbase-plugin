@@ -65,7 +65,7 @@ mcp:
 
 Declaring and pushing a server configures it; for OAuth-backed servers it does not authorize it (section 5). `agent push` uploads what changed since the last pull: instructions, playbooks, skills, MCP servers, evals, secrets, the entrypoint, harness and model. An MCP server is removed from the cloud only when you delete it from `brainbase.agent.yaml`; what the cloud has and this folder never pulled is kept, and a conflict stops the push unless `--force`. The agent revision hash covers MCP servers. Agent versions record tools (MCP url, command, arguments, enabled) but not tool credentials (MCP env and headers, matched by tool name); `agent version restore` warns about MCP server credentials that will need setting again.
 
-Where `agent unpack` writes MCP config, by harness: Claude Code `.mcp.json` (project) or `~/.claude.json` → `mcpServers` (global); Codex `~/.codex/config.toml` `[mcp_servers.<slug>]`; Kafka `.kafka/kafka.json`. The seven newer harnesses (`qwen-code`, `opencode`, `openclaw`, `cursor`, `factory`, `qoder`, `pi`) get no MCP config written by the CLI; MCP components are skipped there. `.brainbase/resolved-mcps.json` lists every server the last unpack resolved (own and built-in); `.brainbase/installed-mcps.json` records what unpack wrote into harness config so a later unpack removes only its own entries.
+Where `agent unpack` writes MCP config, by harness: Claude Code `.mcp.json` (project) or Claude Code's user config file, under `mcpServers` (global); Codex `~/.codex/config.toml` `[mcp_servers.<slug>]`; Kafka `.kafka/kafka.json`. The seven newer harnesses (`qwen-code`, `opencode`, `openclaw`, `cursor`, `factory`, `qoder`, `pi`) get no MCP config written by the CLI; MCP components are skipped there. `.brainbase/resolved-mcps.json` lists every server the last unpack resolved (own and built-in); `.brainbase/installed-mcps.json` records what unpack wrote into harness config so a later unpack removes only its own entries.
 
 ## 5. `brainbase agent mcp …` and `brainbase mcp check | add`
 
@@ -165,7 +165,7 @@ Relative to `https://api.brainbaselabs.com/v2/cli` (not the public API; it chang
 }
 ```
 
-- `PATCH /v2/agents/{agent_id}`: HTTP 409 with a string `detail` means `mcp_servers` omits a server that has a connected OAuth session. Send that server again to keep it, or pass `expected_revision` to confirm its removal. 409 with `detail.code=revision_conflict` means the agent changed since `expected_revision`.
+- `PATCH /v2/agents/{agent_id}`: HTTP 409 with a string `detail` means `mcp_servers` omits a server that has a connected OAuth session. Send that server again to keep it, or supply `expected_revision` to confirm its removal. 409 with `detail.code=revision_conflict` means the agent changed since `expected_revision`.
 - A template supplies instructions, runtime, model, `mcp_servers` and skills; fields set explicitly on the body override it.
 - Changelog 2026-08-26: MCP servers added through the API that were saved but never delivered to the running agent are now delivered for new and existing agents.
 - `GET /.well-known/oauth-protected-resource` (RFC 9728) names the OAuth server guarding the Brainbase MCP resource; clients fetch it via the `resource_metadata` pointer in the 401 challenge.

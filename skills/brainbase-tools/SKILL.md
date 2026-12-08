@@ -73,7 +73,7 @@ The docs mirror this skill condenses is a snapshot from 2026-11-03. Fetch the li
        headers: { Authorization: "Bearer ${NAME}" }   # NAME is an agent secret
        is_enabled: true
    ```
-3. API: include `mcp_servers: [{ "name", "url" | "command", "args", "env", "headers", "is_enabled" }]` on `POST /v2/agents` or `PATCH /v2/agents/{agent_id}`. A `PATCH` that omits a server with a connected OAuth session gets `409`; resend it or pass `expected_revision` to confirm removal.
+3. API: include `mcp_servers: [{ "name", "url" | "command", "args", "env", "headers", "is_enabled" }]` on `POST /v2/agents` or `PATCH /v2/agents/{agent_id}`. A `PATCH` that omits a server with a connected OAuth session gets `409`; resend it or supply `expected_revision` to confirm removal.
 4. Pushing configures but does not authorize OAuth-backed servers. Run `brainbase agent mcp connect <name>` (single-use link, ten-minute expiry; `--no-open`, `--no-wait`, `--json`, `--agent <id|name>`), or authorize on the Tools page.
 5. Verify: `brainbase agent mcp list --json` (`auth`: `none`, `oauth_required`, `oauth_connected`, `oauth_expired`; `oauth_token_expires_at`) and `brainbase mcp check --json` (live reachability; exit `0` even when servers are unhealthy). Details in `references/mcp-servers.md`.
 

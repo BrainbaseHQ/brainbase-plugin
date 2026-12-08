@@ -64,7 +64,7 @@ Do not key a pipeline on `.error` alone: test the exit code or `.linked`. Under 
 `<what>` is a surface (`chat`, `slack`, `meeting`, `github`, `linear` or `phone`), one of the agent's MCP servers, or a Pipedream app; `--mcp` or `--app` settles a name that is also a surface name (those two cases belong to `brainbase-tools`). This one command connects every surface: `agent surface <surface>` has no `connect` action. `chat` switches chat on; `slack` saves an existing app's `--bot-token` and `--signing-secret`, or with no token sets up the agent's own Slack app at a terminal or prints a single-use link to set it up in the browser; `meeting` takes `--bot-name`; `github` and `linear` open their install in a browser and wait; `phone` buys `--number <e164>` and needs `--yes`.
 
 ```bash
-vault kv get -format=json -field=data secret/slack | brainbase agent connect slack
+<command that prints both values as JSON> | brainbase agent connect slack
 brainbase agent connect slack --bot-token xoxb-… --signing-secret …
 brainbase agent connect meeting --bot-name "Notetaker"
 brainbase agent connect meeting --bot-name "Notetaker" --bot-image-url https://…
@@ -110,8 +110,8 @@ export BRAINBASE_SLACK_BOT_TOKEN BRAINBASE_SLACK_SIGNING_SECRET
 brainbase agent connect slack
 
 # from a secret manager: assign before exporting so a failed command cannot pass an empty value
-BRAINBASE_SLACK_BOT_TOKEN=$(vault kv get -field=bot_token secret/slack) || exit 1
-BRAINBASE_SLACK_SIGNING_SECRET=$(vault kv get -field=signing_secret secret/slack) || exit 1
+BRAINBASE_SLACK_BOT_TOKEN=$(<command that prints the bot_token>) || exit 1
+BRAINBASE_SLACK_SIGNING_SECRET=$(<command that prints the signing_secret>) || exit 1
 export BRAINBASE_SLACK_BOT_TOKEN BRAINBASE_SLACK_SIGNING_SECRET
 brainbase agent connect slack
 ```

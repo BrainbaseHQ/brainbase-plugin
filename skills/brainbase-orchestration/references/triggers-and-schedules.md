@@ -43,7 +43,7 @@ Where it is declared:
 
 ## Scheduled agents end to end
 
-1. Create the agent with the runtime, tools and instructions it should use for every scheduled task; pass `group_id` if the orchestration will live inside a group. The docs' example:
+1. Create the agent with the runtime, tools and instructions it should use for every scheduled task; supply `group_id` if the orchestration will live inside a group. The docs' example:
 
 ```bash
 curl --request POST --url "$BRAINBASE_MAS_URL/v2/agents" \

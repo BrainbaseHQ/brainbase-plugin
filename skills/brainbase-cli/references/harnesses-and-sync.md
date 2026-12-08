@@ -38,7 +38,7 @@ A harness is the coding agent the CLI installs into. Each component lands where 
 | Component | Claude Code | Codex | Kafka |
 | --- | --- | --- | --- |
 | Skill | `.claude/skills/<slug>/` | `~/.codex/skills/<slug>/` or `.agents/skills/<slug>/` | `.kafka/skills/<slug>/` |
-| MCP server | `.mcp.json` (project) / `~/.claude.json` → `mcpServers` (global) | `~/.codex/config.toml` `[mcp_servers.<slug>]` | `.kafka/kafka.json` |
+| MCP server | `.mcp.json` (project) / Claude Code's user config file, under `mcpServers` (global) | `~/.codex/config.toml` `[mcp_servers.<slug>]` | `.kafka/kafka.json` |
 | Command | `.claude/commands/<slug>.md` | `~/.codex/prompts/<slug>.md` | `.kafka/commands/<slug>.md` |
 | Sub-agent | `.claude/agents/<slug>.md` | — | `.kafka/agents/<slug>.md` |
 | Playbook | `.claude/playbooks/<slug>.md` + table in `CLAUDE.md` | `.codex/playbooks/<slug>.md` + table in `AGENTS.md` | `.kafka/playbooks/<slug>.md` + table in `KAFKA.md` |

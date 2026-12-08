@@ -108,7 +108,7 @@ Read when the CLI writes harness MCP config (`agent pull`, `agent unpack`, `sync
 | `PI_CODING_AGENT_DIR` | Global root for the `pi` harness (default `~/.pi/agent`). |
 | `BRAINBASE_DEBUG` | When set, print request details and stack traces with errors. |
 
-The environment page's wording for non-interactive mode is older ("ordinary prompts auto-resolve to their defaults; destructive commands refuse"); the 0.70.5 wording above is stricter, so pass `--yes` and every flag a picker would have asked for.
+The environment page's wording for non-interactive mode is older ("ordinary prompts auto-resolve to their defaults; destructive commands refuse"); the 0.70.5 wording above is stricter, so supply `--yes` and every flag a picker would have asked for.
 
 ## Terminal and editor variables
 

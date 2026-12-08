@@ -75,7 +75,7 @@ Commands that wait on something happening elsewhere exit `130` on Ctrl-C. Stoppi
 | `benchmark run --watch`, `benchmark run watch` | The benchmark run. |
 | `board post list --follow` | Nothing to cancel; it only reads. |
 
-Declining at a prompt is also `130` in the CLI's table ("no at a prompt"). The docs page's prose still says declining a confirmation is "nothing to do"; when a script must tell the two apart, pass `--yes` or do not run the command.
+Declining at a prompt is also `130` in the CLI's table ("no at a prompt"). The docs page's prose still says declining a confirmation is "nothing to do"; when a script must tell the two apart, supply `--yes` or do not run the command.
 
 ## "Nothing to do" still exits 0
 

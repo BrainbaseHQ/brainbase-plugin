@@ -101,17 +101,10 @@ npm ci
 npm run build
 ```
 
-Using a secret for a private repository:
-
-```bash
-set -euo pipefail
-
-# GitHub's git endpoint takes the token as Basic auth (user x-access-token), not Bearer.
-git -c http.extraHeader="Authorization: Basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 | tr -d '\n')" \
-    clone https://github.com/acme/private-repo.git repo
-cd repo
-npm ci
-```
+Using a secret for a private repository: save the token as an agent secret, have the
+script read it from the sandbox environment, and send it to GitHub as a Basic auth
+header (user `x-access-token`, not Bearer) through `git -c http.extraHeader=...` on the
+`clone` command. Never put the token in the clone URL, and never print it.
 
 ## Best practices (from the docs)
 

@@ -130,7 +130,7 @@ Tool names here come from the server's own tool list, snapshot 2026-12-01. The p
 
 - `409` or `revision_conflict`: the revision is stale. Re-read, rebuild only the requested change, retry once if the merge is unambiguous, otherwise stop and show the conflict. Do not drop `expected_revision` or fall back to `agent push --force`.
 - `401`: complete or refresh OAuth in the client. `403`: the user's role or team access. `404`: re-discover the resource. `400` or `422`: check the connected schema, IDs, cron, and confirmation fields. `402` and `429`: show the message; do not retry. Table: `references/safety-contract.md`.
-- `schedules_test` takes `trigger_id`, the schedule's persisted `id`. Passing `node_id` fails.
+- `schedules_test` takes `trigger_id`, the schedule's persisted `id`. Supplying `node_id` fails.
 - `evals_run` on a disabled eval is refused. Evals carry their own revision, separate from the agent's.
 - An agent can be a member of one orchestration at a time.
 - A connect link is single use and expires in ten minutes; every `connect_requests_create` call mints a new one.

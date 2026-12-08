@@ -297,7 +297,7 @@ Agent object: `id`, `owner_user_id`, `title`, `instructions`, `runtime_kind`, `m
 `expected_revision` (as `GET /v2/cli/agents/{agent_id}/revision` returns it; `409 revision_conflict` with
 `detail.expected`/`detail.current` if the agent moved), `skills`, `secrets`, `metadata`, `default_model`,
 `shared_folder_enabled`, `machine_size`, `entrypoint`. `409` with a string detail: `mcp_servers` omitted a
-server with a connected OAuth session; resend it or pass `expected_revision` to confirm removal.
+server with a connected OAuth session; resend it or supply `expected_revision` to confirm removal.
 `machine_kind` cannot be changed by update.
 
 Pins: `PUT /v2/agents/{agent_id}/pin` `{"version_id": uuid, "expected_version_id": uuid|null?}` — new tasks

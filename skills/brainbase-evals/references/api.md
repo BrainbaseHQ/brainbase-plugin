@@ -223,7 +223,7 @@ The CLI writes eval definitions through the control plane's manifest routes, not
 | `GET /agents/{agent_id}/revision` | `status` | none |
 
 - `GET .../manifest` returns the agent's whole content as a list of components (instructions, skills, MCP servers, playbooks, evals), each with its files and a content hash, plus the current `revision`, and possibly `warnings`.
-- `PUT .../manifest` is a whole-manifest replacement reconciled per component type: components present are created or updated, components absent are unlinked or archived. Pass `base_revision` so the server refuses with a conflict (`409`) when the cloud moved since you read it.
+- `PUT .../manifest` is a whole-manifest replacement reconciled per component type: components present are created or updated, components absent are unlinked or archived. Supply `base_revision` so the server refuses with a conflict (`409`) when the cloud moved since you read it.
 - Archive-on-absence for playbooks and evals is opt-in per request through `reconcile_playbooks` and `reconcile_evals`. Without the flag, a manifest that omits them is read as "this client does not model them", so an older client cannot silently wipe rows. Send the flag only when your manifest is authoritative for that content.
 - `reconcile_evals` requires `base_revision` in the same request; without it the server refuses with `400` rather than let a client that never pulled the evals archive them.
 - `GET .../revision` returns `{"revision": <n>}`, a hash over the agent's content (not a counter). It covers instructions, skills, MCP servers, active playbooks, active evals, and secret key names. It does not cover integrations.

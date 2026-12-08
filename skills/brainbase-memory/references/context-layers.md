@@ -135,7 +135,7 @@ should not appear in prompts, playbooks, or committed files.
 Console: Secrets area → Add secret → key and value → save. Saved values are never
 shown again, in the app or through the API; to change one, type a new value over it.
 The agent reads them through its runtime's environment-variable interface, such as
-`process.env.LINEAR_API_KEY`.
+`process.env.NAME`.
 
 Key rules: keys match `^[A-Z][A-Z0-9_]*$`; duplicates cannot be saved. Reserved
 names the platform sets in every sandbox are never injected from secrets:
@@ -152,7 +152,7 @@ Never commit secret values: the CLI stores local secrets in gitignored
 `.brainbase/secrets.env`. Do not put real secret values in `brainbase.agent.yaml`,
 playbooks, instructions, memory, or example files.
 
-Best practices: clear uppercase keys like `LINEAR_API_KEY` or `CRM_BASE_URL`;
+Best practices: clear uppercase keys like `LINEAR_WORKSPACE` or `CRM_BASE_URL`;
 rotate when people leave or credentials are exposed; smallest-scoped credential
 that does the job; avoid pasting secret values into instructions, playbooks, or
 memory; remove secrets no tool uses.
