@@ -5,9 +5,9 @@ This plugin is a set of skills for AI coding agents working with the Brainbase p
 ## Layout
 
 ```
-skills/<skill-name>/SKILL.md            required: frontmatter + operating guide
-skills/<skill-name>/references/*.md     docs-derived detail, read on demand
-skills/<skill-name>/evals/<case>/       optional eval cases for `claude plugin eval`
+plugins/brainbase/skills/<skill-name>/SKILL.md            required: frontmatter + operating guide
+plugins/brainbase/skills/<skill-name>/references/*.md     docs-derived detail, read on demand
+plugins/brainbase/skills/<skill-name>/evals/<case>/       optional eval cases for `claude plugin eval`
 ```
 
 Skill names are `brainbase-<topic>` and match the directory name. Keep names stable: hosts namespace them (`brainbase:brainbase-cli`) and people link to them.
@@ -77,5 +77,6 @@ Each skill carries `evals/<case>/` folders in the layout `claude plugin eval` re
 
 ```bash
 node scripts/validate.mjs        # frontmatter, names, links, secrets
-claude plugin validate .         # Claude Code's own manifest and skill checks
+claude plugin validate .                    # the marketplace manifest
+claude plugin validate plugins/brainbase    # Claude Code's own manifest and skill checks
 ```

@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - skills/**
+      - plugins/brainbase/skills/**
       - LICENSE
       - .github/workflows/release-skills.yml
   workflow_dispatch:
@@ -30,7 +30,7 @@ jobs:
         run: |
           set -eu
           mkdir -p dist/all
-          for dir in skills/*/; do
+          for dir in plugins/brainbase/skills/*/; do
             name=$(basename "$dir")
             mkdir -p "dist/all/$name"
             cp "$dir/SKILL.md" "dist/all/$name/"

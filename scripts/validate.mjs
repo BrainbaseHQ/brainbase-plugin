@@ -5,6 +5,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+// The plugin itself lives in a subfolder, so the repository's scripts, docs, and
+// workflows stay outside what a plugin directory scans and installs.
+const PLUGIN = "plugins/brainbase";
 const errors = [];
 const warnings = [];
 const error = (m) => errors.push(m);
@@ -15,9 +18,12 @@ const exists = (p) => fs.existsSync(path.join(ROOT, p));
 
 // --- manifests -----------------------------------------------------------
 for (const f of [
-  ".claude-plugin/plugin.json",
+  `${PLUGIN}/.claude-plugin/plugin.json`,
+  `${PLUGIN}/.claude-plugin/icon.png`,
+  `${PLUGIN}/.codex-plugin/plugin.json`,
+  `${PLUGIN}/README.md`,
+  `${PLUGIN}/LICENSE`,
   ".claude-plugin/marketplace.json",
-  ".codex-plugin/plugin.json",
   ".agents/plugins/marketplace.json",
   "README.md",
   "LICENSE",
@@ -26,8 +32,8 @@ for (const f of [
   if (!exists(f)) error(`missing required file: ${f}`);
 }
 
-const claudePlugin = readJson(".claude-plugin/plugin.json");
-const codexPlugin = readJson(".codex-plugin/plugin.json");
+const claudePlugin = readJson(`${PLUGIN}/.claude-plugin/plugin.json`);
+const codexPlugin = readJson(`${PLUGIN}/.codex-plugin/plugin.json`);
 const marketplace = readJson(".claude-plugin/marketplace.json");
 
 if (claudePlugin.name !== "brainbase") error("plugin.json name must be 'brainbase'");
@@ -36,16 +42,37 @@ if (codexPlugin.version !== claudePlugin.version) error("codex plugin version di
 if (!/^\d+\.\d+\.\d+$/.test(claudePlugin.version)) error("plugin version must be semver");
 const entry = (marketplace.plugins || []).find((p) => p.name === "brainbase");
 if (!entry) error("marketplace.json has no 'brainbase' entry");
-else if (entry.source !== "./" && entry.source !== ".") error("marketplace 'brainbase' entry source must be './'");
+else if (entry.source !== `./${PLUGIN}`) error(`marketplace 'brainbase' entry source must be './${PLUGIN}'`);
+if (marketplace.metadata?.version !== claudePlugin.version) error("marketplace metadata version differs from plugin.json");
+const codexMarketplace = readJson(".agents/plugins/marketplace.json");
+const codexEntry = (codexMarketplace.plugins || []).find((p) => p.name === "brainbase");
+if (codexEntry?.source?.path !== `./${PLUGIN}`) error(`codex marketplace 'brainbase' entry path must be './${PLUGIN}'`);
+if (exists("LICENSE") && exists(`${PLUGIN}/LICENSE`) && read("LICENSE") !== read(`${PLUGIN}/LICENSE`)) error(`${PLUGIN}/LICENSE differs from LICENSE`);
+
+// The plugin's own README repeats two sections of the repository README; they must match.
+function section(text, name) {
+  const start = text.indexOf(`## ${name}\n`);
+  if (start < 0) return null;
+  const end = text.indexOf("\n## ", start + 1);
+  return text.slice(start, end < 0 ? undefined : end).trim();
+}
+if (exists("README.md") && exists(`${PLUGIN}/README.md`)) {
+  for (const name of ["Skills", "Network and data"]) {
+    const a = section(read("README.md"), name);
+    const b = section(read(`${PLUGIN}/README.md`), name);
+    if (!a || !b) error(`README.md and ${PLUGIN}/README.md must both have a '${name}' section`);
+    else if (a !== b) error(`'${name}' section differs between README.md and ${PLUGIN}/README.md`);
+  }
+}
 
 // --- skills --------------------------------------------------------------
-const skillsDir = path.join(ROOT, "skills");
+const skillsDir = path.join(ROOT, PLUGIN, "skills");
 const skillNames = fs
   .readdirSync(skillsDir, { withFileTypes: true })
   .filter((d) => d.isDirectory())
   .map((d) => d.name)
   .sort();
-if (skillNames.length === 0) error("no skills found under skills/");
+if (skillNames.length === 0) error(`no skills found under ${PLUGIN}/skills/`);
 
 const ALLOWED_FRONTMATTER = new Set([
   "name",
@@ -108,7 +135,7 @@ function walk(dir) {
 const readme = exists("README.md") ? read("README.md") : "";
 
 for (const name of skillNames) {
-  const rel = `skills/${name}`;
+  const rel = `${PLUGIN}/skills/${name}`;
   const skillFile = `${rel}/SKILL.md`;
   if (!exists(skillFile)) {
     error(`${rel}: missing SKILL.md`);
