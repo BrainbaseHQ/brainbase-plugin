@@ -1,0 +1,22 @@
+{
+  "name": "brainbase-cli",
+  "displayName": "Brainbase CLI",
+  "version": "0.4.0",
+  "description": "Build and operate Brainbase agents from the terminal with the Brainbase CLI: publish an agent from a folder, run and follow tasks, and manage versions, triggers, orchestrations, and access tokens.",
+  "author": {
+    "name": "Brainbase Labs",
+    "url": "https://brainbaselabs.com"
+  },
+  "homepage": "https://docs.brainbaselabs.com/cli",
+  "repository": "https://github.com/BrainbaseHQ/brainbase-plugin",
+  "license": "MIT",
+  "icon": "./.claude-plugin/icon.png",
+  "keywords": [
+    "brainbase",
+    "agents",
+    "cli",
+    "orchestrations",
+    "ci"
+  ],
+  "privacyPolicyUrl": "https://brainbaselabs.com/privacy"
+}

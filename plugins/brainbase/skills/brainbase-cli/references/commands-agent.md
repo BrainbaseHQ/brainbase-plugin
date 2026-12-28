@@ -43,7 +43,7 @@ Commands read `brainbase <resource> [<sub-resource>…] <verb>`; `bb` is the sam
 | `agent warm-sandboxes set --count <1-3>` | Each idle warm sandbox bills the agent's payer at the running sandbox rate, about 800 credits a day at size L. |
 | Model-judged evaluations | Each finished turn scored by a judge spends credits (see `brainbase-evals`). |
 
-**Destructive** (marked so in the CLI's own command list; each asks first, and needs `--yes` without a terminal): `agent delete`, `agent evaluation delete`, `agent evaluation run`, `agent filesystem delete`, `agent playbook delete`, `agent secret unset`, `agent skill uninstall`, `agent version pin`, `agent version restore`, `agent version unpin`. Also confirm before `agent push --force`, `agent pull --force`, and a push that archives evals or playbooks.
+**Destructive** (marked so in the CLI's own command list; each asks first, and needs `--yes` without a terminal): `agent delete`, `agent evaluation delete`, `agent evaluation update`, `agent evaluation run`, `agent filesystem delete`, `agent playbook delete`, `agent secret unset`, `agent skill uninstall`, `agent version pin`, `agent version restore`, `agent version unpin`. Also confirm before `agent push --force`, `agent pull --force`, and a push that archives evals or playbooks.
 
 ## `agent list`, `get`, `use`, `open`, `update`
 
@@ -65,7 +65,7 @@ brainbase agent update --name "Refunds" --model <model-id>
 
 `agent list` scope: `--team` picks one team; otherwise your only team, or a picker at a terminal; without a terminal, or with `--json` or `--all-teams`, every team in the organization. `--org` is asked for when you are in several.
 
-`--runtime` takes one of `claude_code`, `codex`, `cursor`, `factory`, `kafka_cloud`, `opencode`, `pi`, `qoder`, `qwen`. Model ids come from `brainbase model list`.
+`--runtime` takes one of `claude_code`, `codex`, `cursor`, `factory`, `opencode`, `pi`, `qoder`, `qwen` (0.71.0 no longer offers `kafka_cloud` on `agent create`, and suggests `pi` for new agents). Model ids come from `brainbase model list`.
 
 ## `agent init`, `agent create`
 
@@ -261,8 +261,8 @@ An evaluation is named by slug or id. The same rules apply as to the `evals:` bl
 | `agent evaluation list` | Each evaluation with whether it is on, its result shape, judge, and criteria. Archived ones are not scored and are left out by default. | `--archived` |
 | `agent evaluation get <evaluation>` | Id, whether it is on, judge model or judge agent, result shape, allowed values, and full criteria. Works on archived ones too. | none |
 | `agent evaluation create <slug>` | Needs criteria. Switched on unless `--disabled`. Slug is short kebab-case. | `--criteria <text>`, `--criteria-file <file\|->`, `--judge-model <id>`, `--output <binary\|rating\|classification>`, `--value <value>` (repeat, classification only), `--icon <emoji>`, `--disabled` |
-| `agent evaluation update <evaluation>` | Only the flags you pass change; pass at least one. Switching to a classification needs `--value`, and leaving one clears its values. | the `create` flags except `--disabled`, plus `--slug <value>`, `--enable` / `--no-enable` |
-| `agent evaluation delete <evaluation>` | Destructive: asks first. Its past results are deleted with it. | none |
+| `agent evaluation update <evaluation>` | Marked destructive since 0.71.0. Only the flags you pass change; pass at least one. Switching to a classification needs `--value`, and leaving one clears its values. | the `create` flags except `--disabled`, plus `--slug <value>`, `--enable` / `--no-enable` |
+| `agent evaluation delete <evaluation>` | Destructive: asks first. What it does depends on the installed CLI, so run `brainbase --version` first. 0.71.0 and later archive it: results and history are kept, and `agent evaluation restore <evaluation>` brings it back. 0.70.5 deletes its past results for good, with no restore. | none |
 | `agent evaluation run <evaluation> [prompt...]` | Spends credits: starts a new task on the agent with the prompt and judges it. Asks first. Prints the task id. | `--prompt-file <file\|->`, `--model <id>` |
 | `agent evaluation run list` | Verdicts newest first across all evaluations: pass, fail, a rating out of 5, or a category, with the task and the reasoning. | `--evaluation`, `-e <slug\|id>`, `--task-id <id>`, `--limit <n>` |
 
@@ -272,7 +272,7 @@ brainbase agent evaluation run politeness "A customer asks why their refund is l
 brainbase agent evaluation run list --task-id <task-id> --json
 ```
 
-A task under blind human review shows one "evals hidden during human review" row in place of its verdicts. Deleting through the CLI removes results; removing an entry from the manifest and pushing only archives.
+A task under blind human review shows one "evals hidden during human review" row in place of its verdicts. To stop an evaluation for a while on any version, switch it off with `agent evaluation update <evaluation> --no-enable` instead of deleting it. Removing its entry from the manifest and pushing archives it.
 
 ## `agent version`
 

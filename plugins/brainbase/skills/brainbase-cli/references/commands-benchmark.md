@@ -29,7 +29,7 @@ A benchmark belongs to one agent. It has a draft (with a draft version number) a
 | `--agent`, `-a <id\|name>` | every command except `init` and `validate` | The agent (default: `BB_AGENT`, the linked folder, `brainbase agent use`, else a picker). |
 | `--jsonl` | every command | Print JSON lines on stdout: an event per row, page, or update (errors as JSON on stderr). |
 | `--idempotency-key <key>` | `create`, `import`, `publish`, `run`, `run plan`, `run retry`, `attempt stop` | Replay a write whose answer was lost, without doing it twice (8-200 characters). |
-| `--expected-version <n>` | `publish`, `push`, `archive`, `restore` (required on all four) | The draft version you read with `brainbase benchmark get`; the server refuses if it has changed since. |
+| `--expected-version <n>` | `publish`, `push`, `archive`, `restore` (optional since 0.71.0, except `push` from something other than a pulled folder) | The draft lock to require. Defaults to the pulled folder's lock for `push`, or the current draft lock for the others. Supply the number you read with `brainbase benchmark get` when a stale draft must be refused. |
 | `--limit <n>`, `--cursor <cursor>`, `--all` | list commands | A page holds `--limit` rows (1-200); `--cursor` continues from the cursor a previous page printed; `--all` reads every page. |
 
 The global flags `--json`, `--yes` (`-y`), `--help` (`-h`), and `--no-color` apply too. Ids come from the list commands: benchmark ids from `benchmark list`, revision ids from `benchmark revision list`, run ids from `benchmark run list`, attempt ids from `benchmark diagnosis list`, target ids from `benchmark result get --json`, and plan ids from `benchmark run plan`.
@@ -71,7 +71,7 @@ brainbase benchmark export <benchmark-id> --format bundle -o refund-desk.tar.gz
 | `benchmark list` | `--archived` show archived benchmarks instead; `--limit`; `--cursor`; `--all`. | Each benchmark with its name, id, draft version, description, and when it last changed. Archived ones are hidden. |
 | `benchmark get <benchmark>` | none beyond the shared ones. | Name, draft version, description, case count, and when it changed. `--json` includes the draft manifest. |
 | `benchmark pull <benchmark>` | `--output`, `-o <path>` folder to write (default `benchmark-<id>`); `--revision <revision-id>` a published revision instead of the draft. | Downloads it as an authoring folder, bundled files included. Refuses a folder that already has files in it. |
-| `benchmark push <benchmark> [path]` | `--expected-version <n>` required. | Replaces the draft with a local folder or manifest. Bundled files cannot change: import the edited bundle as a new benchmark instead. |
+| `benchmark push <benchmark> [path]` | `--expected-version <n>`, required unless the folder came from `benchmark pull`. | Replaces the draft with a local folder or manifest. Bundled files cannot change: import the edited bundle as a new benchmark instead. |
 | `benchmark export <benchmark>` | `--format <yaml\|json\|bundle>` (default `yaml`); `--output`, `-o <path>` (default: the name the server gives); `--revision <revision-id>`; `--force` replace a file that is already there. | Saves the draft (or a published revision) as YAML, JSON, or a `.tar.gz` bundle with its files. An existing file is kept unless `--force`. |
 
 ## `import`
@@ -119,15 +119,15 @@ brainbase benchmark revision list <benchmark-id> --all --json
 
 | Command | Flags | Notes |
 | --- | --- | --- |
-| `benchmark publish <benchmark>` | `--expected-version <n>` required; `--idempotency-key`. | Freezes the draft as the next numbered revision, which runs then use. |
+| `benchmark publish <benchmark>` | `--expected-version <n>`; `--name <name>` for a new revision (at most 80 characters); `--idempotency-key`. | Freezes the draft for runs. Reuses an existing revision when its contents already exist, and never renames one. |
 | `benchmark revision list <benchmark>` | `--limit <n>` (1-200, default 50); `--before-revision <n>` only revisions numbered below this; `--all`. | Published revisions, newest first. Runs take a revision id from here. |
 
 ## Archive
 
 | Command | Flags | Notes |
 | --- | --- | --- |
-| `benchmark archive <benchmark>` | `--expected-version <n>` required. | Destructive. Hides it from `benchmark list` and stops new runs; its runs and results are kept. Asks first (`--yes` skips). |
-| `benchmark restore <benchmark>` | `--expected-version <n>` required. | Marked destructive. Lists it again and allows new runs. Asks first (`--yes` skips). |
+| `benchmark archive <benchmark>` | `--expected-version <n>`. | Destructive. Hides it from `benchmark list` and stops new runs; its runs and results are kept. Asks first (`--yes` skips). |
+| `benchmark restore <benchmark>` | `--expected-version <n>`. | Marked destructive. Lists it again and allows new runs. Asks first (`--yes` skips). |
 
 ## Runs
 
@@ -148,7 +148,7 @@ Flags shared by `benchmark run` and `benchmark run plan`:
 
 | Flag | Description |
 | --- | --- |
-| `--revision <revision-id>` | Revision to run. Optional on `run` (default: the latest published); required on `run plan`. |
+| `--revision <revision-id>` | Revision to run. Default: the latest published. |
 | `--variant <key\|key=model\|json>` | A target to run: a key, `key=model`, or a JSON object. Repeatable. Default: one target, `default`. |
 | `--agent-version <number\|version-id\|current>` | One version row per flag, in order; `current` captures edits. Repeatable. Cannot be combined with `--variant`. |
 | `--case <case-key>` | Only this case. Repeatable. Default: every case. |

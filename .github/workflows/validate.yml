@@ -23,3 +23,5 @@ jobs:
           npm install -g @anthropic-ai/claude-code
           claude plugin validate .
           claude plugin validate plugins/brainbase
+          claude plugin validate plugins/brainbase-cli
+          claude plugin validate plugins/brainbase-mcp

@@ -7,7 +7,7 @@
   },
   "metadata": {
     "description": "Official Brainbase plugin marketplace",
-    "version": "0.3.2"
+    "version": "0.4.0"
   },
   "plugins": [
     {
@@ -32,10 +32,19 @@
       "category": "development",
       "homepage": "https://docs.brainbaselabs.com/docs/mcp",
       "tags": ["brainbase", "mcp", "agents"],
-      "source": {
-        "source": "github",
-        "repo": "BrainbaseHQ/brainbase-mcp"
-      }
+      "source": "./plugins/brainbase-mcp"
+    },
+    {
+      "name": "brainbase-cli",
+      "displayName": "Brainbase CLI",
+      "description": "Build and operate Brainbase agents from the terminal with the Brainbase CLI: publish an agent from a folder, run and follow tasks, and manage versions, triggers, orchestrations, and access tokens.",
+      "author": {
+        "name": "Brainbase Labs"
+      },
+      "category": "development",
+      "homepage": "https://docs.brainbaselabs.com/cli",
+      "tags": ["brainbase", "cli", "agents"],
+      "source": "./plugins/brainbase-cli"
     }
   ]
 }

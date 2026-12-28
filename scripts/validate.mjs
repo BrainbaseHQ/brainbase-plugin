@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { DIRECTORY_PLUGINS, check } from "./build-directory-plugins.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // The plugin itself lives in a subfolder, so the repository's scripts, docs, and
@@ -181,6 +182,17 @@ for (const name of skillNames) {
   }
 
   if (readme && !readme.includes(`\`${name}\``)) warn(`README.md does not list ${name}`);
+}
+
+// --- directory plugins ---------------------------------------------------
+for (const name of Object.keys(DIRECTORY_PLUGINS)) {
+  const manifest = readJson(`plugins/${name}/.claude-plugin/plugin.json`);
+  if (manifest.name !== name) error(`plugins/${name}: plugin.json name must be '${name}'`);
+  if (manifest.version !== claudePlugin.version) error(`plugins/${name}: version differs from plugins/brainbase`);
+  const listed = (marketplace.plugins || []).find((p) => p.name === name);
+  if (listed?.source !== `./plugins/${name}`) error(`marketplace '${name}' entry source must be './plugins/${name}'`);
+  if (!exists(`plugins/${name}/README.md`)) error(`plugins/${name}/README.md is missing`);
+  for (const problem of check(name).problems) error(problem);
 }
 
 // --- report --------------------------------------------------------------

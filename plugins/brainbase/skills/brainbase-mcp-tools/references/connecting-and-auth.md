@@ -37,7 +37,7 @@ Generic JSON, only for a client that accepts an `mcpServers` object and supports
 
 ## The companion package
 
-Codex and Claude Code can install the official `brainbase-mcp` package, which connects the same server and adds an operating skill named `brainbase-mcp`.
+Codex and Claude Code can install the official `brainbase-mcp` package, which connects the same server and adds an operating skill.
 
 ```bash
 # Codex: run both, complete OAuth, then start a new Codex session
