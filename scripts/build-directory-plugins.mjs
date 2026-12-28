@@ -46,10 +46,13 @@ function files(dir, base = "") {
 
 // Skills name their siblings. Say which of those this plugin leaves out, and where to look instead.
 function missingSkills(text, included) {
-  const absent = Object.keys(TOPICS).filter(
-    (n) => !included.includes(n) && new RegExp("`" + n + "`").test(text),
-  );
+  const absent = fs
+    .readdirSync(path.join(FULL, "skills"))
+    .sort()
+    .filter((n) => !included.includes(n) && text.includes("`" + n + "`"));
   if (!absent.length) return text;
+  const unknown = absent.filter((n) => !TOPICS[n]);
+  if (unknown.length) throw new Error(`add ${unknown.join(", ")} to TOPICS in scripts/build-directory-plugins.mjs`);
   const rows = absent.map((n) => `| \`${n}\` | ${TOPICS[n][0]} | ${DOCS}${TOPICS[n][1]} |`);
   const block = [
     "## Skills this plugin leaves out",
