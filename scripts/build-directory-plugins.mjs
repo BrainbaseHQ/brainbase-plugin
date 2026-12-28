@@ -2,10 +2,10 @@
 // The directory refuses more than 500 KiB of text from an organization that is not
 // Verified, and the full plugin is about three times that, so each directory plugin
 // carries only the skills it needs. Never edit the copied skills: change them in
-// plugins/brainbase/skills and run this again.
+// plugins/brainbase/skills and run this again. scripts/validate.mjs fails when a copy
+// is out of date.
 //
-//   node scripts/build-directory-plugins.mjs          write the plugins
-//   node scripts/build-directory-plugins.mjs --check  fail if they are out of date
+//   node scripts/build-directory-plugins.mjs
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -106,13 +106,11 @@ export function check(plugin) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   let failed = false;
   for (const plugin of Object.keys(DIRECTORY_PLUGINS)) {
-    if (!process.argv.includes("--check")) {
-      const dir = path.join(ROOT, "plugins", plugin);
-      fs.rmSync(path.join(dir, "skills"), { recursive: true, force: true });
-      for (const [f, body] of build(plugin)) {
-        fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
-        fs.writeFileSync(path.join(dir, f), body);
-      }
+    const dir = path.join(ROOT, "plugins", plugin);
+    fs.rmSync(path.join(dir, "skills"), { recursive: true, force: true });
+    for (const [f, body] of build(plugin)) {
+      fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+      fs.writeFileSync(path.join(dir, f), body);
     }
     const { problems, text, count } = check(plugin);
     for (const p of problems) console.log(`error: ${p}`);
