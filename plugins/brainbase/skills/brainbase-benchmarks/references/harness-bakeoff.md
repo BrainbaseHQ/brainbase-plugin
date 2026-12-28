@@ -22,7 +22,7 @@ between versions or models of one agent and you want versioned cases, checks, ba
 
 ## Prerequisites
 
-- An API key from app.brainbaselabs.com, supplied in place of `YOUR_BRAINBASE_API_KEY` when the script runs. Never save the key in the file.
+- An API key from app.brainbaselabs.com, typed at the hidden prompt when the script starts. Never save the key in the file.
 - Python with `requests` (`pip install requests`).
 - A disposable machine to run the grader on (see the warning below).
 
@@ -76,12 +76,12 @@ Shared setup (the matrix is the docs' example):
 
 ```python
 import concurrent.futures as cf
-import subprocess, sys, tempfile, time
+import getpass, subprocess, sys, tempfile, time
 from pathlib import Path
 import requests
 
 BASE = "https://api.brainbaselabs.com"
-HEADERS = {"Authorization": "Bearer YOUR_BRAINBASE_API_KEY"}
+HEADERS = {"Authorization": "Bearer " + getpass.getpass("Brainbase API key: ")}
 TERMINAL = {"success", "fail", "need_more_info", "idle"}
 
 # harness -> model (None uses the harness default).

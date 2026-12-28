@@ -84,7 +84,7 @@ Approving only records the decision. It never pins, restores, or deploys: run `a
 
 ## Changed behavior
 
-- `agent evaluation delete` now archives. Before, it deleted past results too.
+- `agent evaluation delete` now archives. In 0.70.5 it deletes past results for good, and there is no `restore`, so check `brainbase --version` and tell the user which will happen before running it.
 - `agent evaluation update` is now marked destructive, so without a terminal it needs `--yes`.
 - `benchmark publish`, `archive`, and `restore` no longer require `--expected-version`. `push` requires it only when the folder did not come from `benchmark pull`.
 - `benchmark run plan` no longer requires `--revision`; it uses the latest published revision.

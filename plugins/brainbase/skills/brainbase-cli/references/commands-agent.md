@@ -262,7 +262,7 @@ An evaluation is named by slug or id. The same rules apply as to the `evals:` bl
 | `agent evaluation get <evaluation>` | Id, whether it is on, judge model or judge agent, result shape, allowed values, and full criteria. Works on archived ones too. | none |
 | `agent evaluation create <slug>` | Needs criteria. Switched on unless `--disabled`. Slug is short kebab-case. | `--criteria <text>`, `--criteria-file <file\|->`, `--judge-model <id>`, `--output <binary\|rating\|classification>`, `--value <value>` (repeat, classification only), `--icon <emoji>`, `--disabled` |
 | `agent evaluation update <evaluation>` | Marked destructive since 0.71.0. Only the flags you pass change; pass at least one. Switching to a classification needs `--value`, and leaving one clears its values. | the `create` flags except `--disabled`, plus `--slug <value>`, `--enable` / `--no-enable` |
-| `agent evaluation delete <evaluation>` | Destructive: asks first. Archives it; past results and version history are kept, and `agent evaluation restore <evaluation>` brings it back. | none |
+| `agent evaluation delete <evaluation>` | Destructive: asks first. What it does depends on the installed CLI, so run `brainbase --version` first. 0.71.0 and later archive it: results and history are kept, and `agent evaluation restore <evaluation>` brings it back. 0.70.5 deletes its past results for good, with no restore. | none |
 | `agent evaluation run <evaluation> [prompt...]` | Spends credits: starts a new task on the agent with the prompt and judges it. Asks first. Prints the task id. | `--prompt-file <file\|->`, `--model <id>` |
 | `agent evaluation run list` | Verdicts newest first across all evaluations: pass, fail, a rating out of 5, or a category, with the task and the reasoning. | `--evaluation`, `-e <slug\|id>`, `--task-id <id>`, `--limit <n>` |
 
@@ -272,7 +272,7 @@ brainbase agent evaluation run politeness "A customer asks why their refund is l
 brainbase agent evaluation run list --task-id <task-id> --json
 ```
 
-A task under blind human review shows one "evals hidden during human review" row in place of its verdicts. Deleting through the CLI removes results; removing an entry from the manifest and pushing only archives.
+A task under blind human review shows one "evals hidden during human review" row in place of its verdicts. To stop an evaluation for a while on any version, switch it off with `agent evaluation update <evaluation> --no-enable` instead of deleting it. Removing its entry from the manifest and pushing archives it.
 
 ## `agent version`
 

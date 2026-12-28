@@ -15,12 +15,19 @@ Claude tells you before a step spends credits, and asks before it deletes, publi
 In Claude Code:
 
 ```text
-/plugin install brainbase-mcp --marketplace BrainbaseHQ/brainbase-plugin
+/plugin marketplace add BrainbaseHQ/brainbase-plugin
+/plugin install brainbase-mcp@brainbase-plugin
 ```
 
 ## Before you start
 
-You need a Brainbase account. The first time Claude uses a Brainbase tool, your browser opens so you can sign in and approve access. You never paste an API key.
+You need a Brainbase account. Sign in once before you ask for anything, because Claude has no Brainbase tools until you do:
+
+1. In Claude Code, run `/mcp`.
+2. Choose the `brainbase` server, then authenticate.
+3. Sign in to Brainbase in the browser window that opens, and approve access.
+
+You never paste an API key. If the tools still don't appear, restart Claude Code.
 
 Access covers everything you can already reach on Brainbase, not one agent. You can disconnect it at any time from your client's MCP settings.
 

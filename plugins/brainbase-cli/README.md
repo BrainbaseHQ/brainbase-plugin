@@ -15,7 +15,8 @@ Claude tells you before a step spends credits, and asks before it deletes, revok
 In Claude Code:
 
 ```text
-/plugin install brainbase-cli --marketplace BrainbaseHQ/brainbase-plugin
+/plugin marketplace add BrainbaseHQ/brainbase-plugin
+/plugin install brainbase-cli@brainbase-plugin
 ```
 
 ## Before you start
@@ -48,7 +49,7 @@ The plugin is documentation only. It has no MCP server, hooks, or scripts, so on
 | Brainbase built-in MCP servers | `brainbase-*-mcp.onrender.com`, `meeting.mcp.brainbaselabs.com` | `brainbase agent pull`, `unpack`, and `sync` write these into the folder's harness configuration, so a coding agent opened there connects to them with that agent's token. |
 | GitHub and other git hosts | Any host you name | `brainbase skill add <git url>` downloads the skill you point it at. |
 
-If you turn on tracking for a linked folder, the CLI also sends that folder's Claude Code or Codex model traffic through Brainbase. `--no-tracking` leaves it off.
+**Linking a folder turns on tracking.** `brainbase link` and `brainbase agent pull <id> --link` route that folder's Claude Code or Codex model traffic, including your prompts and the replies, through Brainbase so the conversations show up under the agent. Add `--no-tracking` to link without it. `brainbase unlink` turns it off and restores the folder's settings.
 
 The skills tell Claude never to ask for, print, or write a credential value.
 
