@@ -2,7 +2,7 @@
 # usage: run_headless.sh <skill> <prompt>  — fresh headless claude with the plugin loaded, read-only tools, empty cwd, no memory
 set -u
 T="$(cd "$(dirname "$0")" && pwd)"
-PLUGIN="${BRAINBASE_PLUGIN_DIR:-$(cd "$T/../.." && pwd)}"
+PLUGIN="${BRAINBASE_PLUGIN_DIR:-$(cd "$T/../../plugins/brainbase" && pwd)}"
 skill="$1"; prompt="$2"
 out="${HEADLESS_OUT:-$T/headless}/$skill"; mkdir -p "$out/cwd"
 start=$(date +%s)

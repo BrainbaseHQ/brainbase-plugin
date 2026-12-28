@@ -1,6 +1,6 @@
 # Eval cases and benchmark
 
-Every skill carries two eval cases under `skills/<name>/evals/<case>/`, in the layout `claude plugin eval` reads:
+Every skill carries two eval cases under `plugins/brainbase/skills/<name>/evals/<case>/`, in the layout `claude plugin eval` reads:
 
 ```
 evals/<case>/
@@ -14,7 +14,7 @@ Prompts are written the way a real user would ask, and assertions check facts th
 ## Running them
 
 ```bash
-claude plugin eval skills/brainbase-cli --allow-tools Write
+claude plugin eval plugins/brainbase/skills/brainbase-cli --allow-tools Write
 ```
 
 The CLI runs each case with and without the skill and writes its report under `evals/results/`. These are real, billed model runs; each case costs two executor runs plus grading, so roughly four for a skill with two cases and six for one with three.

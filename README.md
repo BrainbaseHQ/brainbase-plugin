@@ -298,7 +298,7 @@ The plugin is documentation only: Markdown skills and their reference files. It 
 | Brainbase platform (the vendor of this plugin) | `api.brainbaselabs.com`, `api.v1.brainbaselabs.com`, `app.brainbaselabs.com` | API calls the skills document (agents, tasks, evals, orchestrations, machines, tokens), made with your `BRAINBASE_API_KEY` or `BRAINBASE_TOKEN`. If your client has the Brainbase MCP connected, the skills also name its tools; those calls go to `https://api.brainbaselabs.com/mcp` under the OAuth grant you gave that client through `app.brainbaselabs.com`, not under a key. Anything you create there is your workspace data, held under Brainbase's [privacy policy](https://brainbaselabs.com/privacy); how long depends on the data and your plan (task data and traces are kept 7 days on Free, 30 days on Team, custom on Enterprise; agents and their configuration stay until you delete them). |
 | Brainbase docs | `docs.brainbaselabs.com` | Plain page fetches when a skill asks the agent to check a live docs page. No credentials. |
 | Brainbase built-in MCP servers | `brainbase-*-mcp.onrender.com`, `meeting.mcp.brainbaselabs.com` | Reached from inside a Brainbase sandbox by the agent running there, and also from your own machine: `brainbase agent pull`, `unpack` and `sync` write the built-in entries into the local harness config (`.mcp.json` or Claude Code's user config file, `~/.codex/config.toml`, `.kafka/kafka.json`), so a harness opened in that folder connects to them with the agent's `BRAINBASE_TOKEN` and sends it tool calls (memory rows, browser actions, connector requests). The standalone-integrations workflow also has your own code call `brainbase-pipedream-mcp.onrender.com` with a short-lived access grant (`bbig_…`). |
-| GitHub and other git hosts | `github.com`, `gitlab.com`, any git host you name | The release zip in the install instructions above; `brainbase skill add <git url>` downloads a skill from whatever repository you point it at; `git clone` examples that use your own `GITHUB_TOKEN` for your own private repositories. |
+| GitHub and other git hosts | `github.com`, `gitlab.com`, any git host you name | The release zip that the repository's install instructions download; `brainbase skill add <git url>` downloads a skill from whatever repository you point it at; `git clone` examples that use your own `GITHUB_TOKEN` for your own private repositories. |
 
 Other third-party hosts named in the skills (`api.githubcopilot.com`, vendor documentation sites) appear only as examples of what you might configure on your own agent. The skills tell the agent never to ask for, print or write credential values, and to reference them by environment variable name instead.
 
@@ -314,12 +314,13 @@ Other third-party hosts named in the skills (`api.githubcopilot.com`, vendor doc
 
 | Path | Purpose |
 | --- | --- |
-| [`skills/<skill>/SKILL.md`](skills) | The operating guide for one area, which the agent follows |
-| `skills/<skill>/references/*.md` | Docs-derived detail the agent reads on demand |
-| `skills/<skill>/evals/<case>/` | Eval cases in the `claude plugin eval` layout |
-| [`.claude-plugin/plugin.json`](.claude-plugin/plugin.json) | Claude Code plugin manifest |
+| [`plugins/brainbase/`](plugins/brainbase) | The plugin itself: everything a host installs. The rest of the repository is tooling and docs |
+| [`plugins/brainbase/skills/<skill>/SKILL.md`](plugins/brainbase/skills) | The operating guide for one area, which the agent follows |
+| `plugins/brainbase/skills/<skill>/references/*.md` | Docs-derived detail the agent reads on demand |
+| `plugins/brainbase/skills/<skill>/evals/<case>/` | Eval cases in the `claude plugin eval` layout |
+| [`plugins/brainbase/.claude-plugin/plugin.json`](plugins/brainbase/.claude-plugin/plugin.json) | Claude Code plugin manifest |
 | [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) | Marketplace listing this plugin and `brainbase-mcp` |
-| [`.codex-plugin/plugin.json`](.codex-plugin/plugin.json) | Codex plugin manifest |
+| [`plugins/brainbase/.codex-plugin/plugin.json`](plugins/brainbase/.codex-plugin/plugin.json) | Codex plugin manifest |
 | [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json) | Codex marketplace manifest |
 | [`docs/skill-authoring.md`](docs/skill-authoring.md) | How to write and update a skill here |
 | [`docs/evals.md`](docs/evals.md) | The eval cases and the latest benchmark |
@@ -333,14 +334,15 @@ Read [docs/skill-authoring.md](docs/skill-authoring.md) before changing a skill,
 ```bash
 node scripts/validate.mjs
 claude plugin validate .
+claude plugin validate plugins/brainbase
 ```
 
 When the docs change, update the matching reference file, bump its `Snapshot:` date, and adjust `SKILL.md` if a workflow or limit moved. Keep skill names stable; hosts namespace and link to them.
 
-Each skill ships two or three eval cases under `skills/<name>/evals/<case>/` (a prompt, the expected outcome and one grader file per assertion). They run with and without the skill through Claude Code's plugin evals, which are real, billed model runs:
+Each skill ships two or three eval cases under `plugins/brainbase/skills/<name>/evals/<case>/` (a prompt, the expected outcome and one grader file per assertion). They run with and without the skill through Claude Code's plugin evals, which are real, billed model runs:
 
 ```bash
-claude plugin eval skills/brainbase-cli --allow-tools Write
+claude plugin eval plugins/brainbase/skills/brainbase-cli --allow-tools Write
 ```
 
 Maintained by [Brainbase Labs](https://brainbaselabs.com/). Released under the [MIT License](LICENSE).

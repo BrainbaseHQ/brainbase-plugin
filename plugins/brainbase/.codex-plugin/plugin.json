@@ -1,6 +1,6 @@
 {
   "name": "brainbase",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Skills for building and operating agents on Brainbase: the CLI, models and the LLM gateway, sandboxes, orchestration, surfaces, interfaces, benchmarks, evals, permissions, tools, skills, memory, payments, and the Brainbase MCP's tools.",
   "author": {
     "name": "Brainbase Labs",
@@ -39,7 +39,7 @@
       "Write evals and a benchmark for my agent"
     ],
     "brandColor": "#6D5EF5",
-    "composerIcon": "./assets/icon.png",
-    "logo": "./assets/icon.png"
+    "composerIcon": "./.claude-plugin/icon.png",
+    "logo": "./.claude-plugin/icon.png"
   }
 }
