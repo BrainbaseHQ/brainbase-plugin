@@ -1,4 +1,4 @@
-Source: brainbase --help --json, @brainbase-labs/cli 0.70.5
+Source: brainbase --help --json, @brainbase-labs/cli 0.71.0 (command counts and the destructive list); 0.70.5 for the rest
 Source: https://docs.brainbaselabs.com/cli/commands (command groups, global flags); https://docs.brainbaselabs.com/cli/scripting (`--json`, prompts, every command as data); https://docs.brainbaselabs.com/cli/reference/environment (non-interactive mode); https://docs.brainbaselabs.com/cli/installation
 Snapshot: 2026-12-01
 
@@ -32,7 +32,7 @@ brainbase --help --json | jq -r '.commands[] | .usage'
 
 ## Command shape and groups
 
-Commands read `brainbase <resource> [<sub-resource>…] <verb>`. Version 0.70.5 has 269 commands. No command in it carries an alias, so spell names out in full.
+Commands read `brainbase <resource> [<sub-resource>…] <verb>`. Version 0.71.0 has 287 commands. No command in it carries an alias, so spell names out in full.
 
 | Group | Summary (the CLI's own) | Commands | Detail |
 | --- | --- | --- | --- |
@@ -106,18 +106,18 @@ brainbase agent list --json | jq -r '.[].title'
 
 Commands that delete or replace something ask first. `--yes` (`-y`) answers for you. Without a terminal, or with `CI` or `BRAINBASE_NON_INTERACTIVE=1` set, such a command refuses unless `--yes` is given, so a script never hangs on a question; pickers become errors that name the flag to pass. The refusal is a usage error (exit `2`).
 
-Commands the CLI marks `destructive` in 0.70.5:
+Commands the CLI marks `destructive` in 0.71.0:
 
 | Group | Destructive commands |
 | --- | --- |
-| `agent` | `delete`, `disconnect`, `app remove`, `evaluation delete`, `evaluation run` (billable), `filesystem delete`, `mcp remove`, `playbook delete`, `secret unset`, `skill uninstall`, `surface phone release`, `surface phone whitelist remove`, `tool call`, `version pin`, `version restore`, `version unpin` |
+| `agent` | `delete`, `disconnect`, `app remove`, `evaluation delete`, `evaluation run` (billable), `evaluation update`, `filesystem delete`, `improvement create`, `improvement update`, `mcp remove`, `playbook delete`, `secret unset`, `skill uninstall`, `surface phone release`, `surface phone whitelist remove`, `tool call`, `trigger remove`, `trigger test` (billable), `version pin`, `version release approve`, `version release reject`, `version restore`, `version unpin` |
 | `task` | `delete`, `files delete` |
 | `orchestration` | `delete`, `agent remove`, `edge remove`, `self-loop remove`, `schedule remove`, `schedule test` (billable), `trigger remove`, `trigger test` (billable), `decision set`, `secret unset`, `mcp remove`, `memory disable` |
 | `interface` | `access`, `threads`, `address set`, `archive`, `unarchive`, `rollback`, `upload` |
 | `benchmark` | `archive`, `restore`, `run cancel`, `attempt stop` |
 | Other | `team delete`, `machine delete`, `token revoke`, `skill remove`, `template remove` |
 
-Not marked, but treat the same way and confirm with the user: `unlink` (revokes the folder's API key), `agent push` (archives playbooks and evaluations the manifest dropped), `agent push --force`, `agent pull --force`, `orchestration push --force`, `orchestration pull --force`, `interface publish`, `skill add` over an existing skill, `agent surface phone purchase` (starts recurring charges and needs `--yes` even at a terminal), and `orchestration trigger fire` (billable).
+Not marked, but treat the same way and confirm with the user: `unlink` (revokes the folder's API key), `agent push` (archives playbooks and evaluations the manifest dropped), `agent push --force`, `agent pull --force`, `orchestration push --force`, `orchestration pull --force`, `interface publish`, `skill add` over an existing skill, `agent surface phone purchase` (starts recurring charges and needs `--yes` even at a terminal), `orchestration trigger fire` (billable), and `agent trigger fire` (billable).
 
 Three commands never take their target from the folder or the default, so a stray `--yes` cannot pick it: `agent delete <agent>`, `orchestration delete <orchestration>`, and `team delete <team>` name it explicitly.
 

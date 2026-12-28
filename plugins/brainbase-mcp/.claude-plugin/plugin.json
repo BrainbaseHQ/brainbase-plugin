@@ -1,0 +1,22 @@
+{
+  "name": "brainbase-mcp",
+  "displayName": "Brainbase MCP",
+  "version": "0.4.0",
+  "description": "Build, test, deploy, and monitor Brainbase managed agents through the official Brainbase MCP, with a skill that covers every tool, what spends credits, and what needs confirmation.",
+  "author": {
+    "name": "Brainbase Labs",
+    "url": "https://brainbaselabs.com"
+  },
+  "homepage": "https://docs.brainbaselabs.com/docs/mcp",
+  "repository": "https://github.com/BrainbaseHQ/brainbase-plugin",
+  "license": "MIT",
+  "icon": "./.claude-plugin/icon.png",
+  "keywords": [
+    "brainbase",
+    "agents",
+    "mcp",
+    "orchestrations",
+    "evals"
+  ],
+  "privacyPolicyUrl": "https://brainbaselabs.com/privacy"
+}

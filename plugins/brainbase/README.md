@@ -39,7 +39,7 @@ A skill opens when the agent decides the conversation needs it, so you rarely in
 
 ### Companion: Brainbase MCP
 
-The same marketplace lists [`brainbase-mcp`](https://github.com/BrainbaseHQ/brainbase-mcp), the official Brainbase MCP with its operating skill. The skills here explain the platform; the MCP gives the agent live, authenticated access to your agents, evals, orchestrations and tasks. This plugin's `brainbase-mcp-tools` skill is the reference for that MCP: which tool does what, and what each area of the platform can and cannot do through it. It works with any client that has the MCP connected, including ones that cannot install the companion. Install both for the full picture:
+The same marketplace lists `brainbase-mcp`, the official Brainbase MCP with its tools skill. The skills here explain the platform; the MCP gives the agent live, authenticated access to your agents, evals, orchestrations and tasks. This plugin's `brainbase-mcp-tools` skill is the reference for that MCP: which tool does what, and what each area of the platform can and cannot do through it. It works with any client that has the MCP connected, including ones that cannot install the companion. Install both for the full picture:
 
 ```text
 /plugin install brainbase-mcp@brainbase-plugin
